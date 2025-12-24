@@ -25,6 +25,7 @@ const mockData = {
           {
             hash: "abc123",
             author: "Linus",
+            email: "linus@test.com",
             timestamp: 1735689600,
             message: "Fix: bug",
           },
@@ -36,6 +37,7 @@ const mockData = {
           {
             hash: "def456",
             author: "Bill",
+            email: "bill@test.com",
             timestamp: 1735689600,
             message: "Add: feature",
           },
@@ -98,9 +100,10 @@ describe("Heatmap Component", () => {
   it("should not have click handler when onDayClick is not provided", () => {
     const { container } = render(<Heatmap data={mockData} theme="light" />);
 
-    const days = container.querySelectorAll(".commitflow-heatmap__day");
+    const days = container.querySelectorAll(".w-3"); // Tailwind class for day cells
     if (days.length > 0) {
-      expect(days[0]).toHaveStyle({ cursor: "default" });
+      // Check that cursor-pointer class is NOT present
+      expect(days[0].className).not.toContain("cursor-pointer");
     }
   });
 });

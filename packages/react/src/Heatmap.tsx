@@ -1,24 +1,40 @@
 import { useMemo } from "react";
 import type { HeatmapProps } from "./types";
-
-// Color scale for contribution levels (GitHub-style)
-const LEVEL_COLORS = {
-  light: ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"],
-  dark: ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"],
-};
+import { cn } from "./lib/utils";
 
 /**
  * Heatmap - GitHub-style contribution graph
- * Pure functional component, no side effects
+ * Pure functional component, fully Tailwind CSS driven
  */
-export function Heatmap({ data, onDayClick, theme = "light" }: HeatmapProps) {
+export function Heatmap({
+  data,
+  onDayClick,
+  theme = "light",
+  className,
+  showLegend = true,
+}: HeatmapProps) {
   const { contributions, dateRange } = data;
 
   // Generate grid data - pure function
   const grid = useMemo(() => {
     const weeks: Record<string, number>[] = [];
-    const startDate = new Date(dateRange.start * 1000);
+
+    // Show at least 52 weeks (1 year) of data
+    // Start from the earliest contribution date, or go back 52 weeks
     const endDate = new Date(dateRange.end * 1000);
+    let startDate = new Date(dateRange.start * 1000);
+
+    // If range is too small, extend to show 52 weeks
+    const minDate = new Date(endDate);
+    minDate.setDate(minDate.getDate() - 52 * 7); // 52 weeks back
+
+    if (startDate > minDate) {
+      startDate = minDate;
+    }
+
+    // Align start to Sunday
+    const dayOfWeek = startDate.getDay();
+    startDate.setDate(startDate.getDate() - dayOfWeek);
 
     // Build complete date range
     const currentDate = new Date(startDate);
@@ -40,10 +56,10 @@ export function Heatmap({ data, onDayClick, theme = "light" }: HeatmapProps) {
           ? Math.min(4, Math.ceil(Math.log10(totalCommits + 1)))
           : 0;
 
-      const dayOfWeek = currentDate.getDay();
-      currentWeek[dayOfWeek.toString()] = level;
+      const dow = currentDate.getDay();
+      currentWeek[dow.toString()] = level;
 
-      if (dayOfWeek === 6 || currentDate.getTime() === endDate.getTime()) {
+      if (dow === 6 || currentDate.getTime() === endDate.getTime()) {
         weeks.push(currentWeek);
         currentWeek = {};
       }
@@ -55,7 +71,23 @@ export function Heatmap({ data, onDayClick, theme = "light" }: HeatmapProps) {
   }, [contributions, dateRange]);
 
   const getLevelColor = (level: number): string => {
-    return LEVEL_COLORS[theme][level] || LEVEL_COLORS[theme][0];
+    const colors =
+      theme === "dark"
+        ? [
+            "bg-gray-800", // level 0 - empty (more visible)
+            "bg-green-950", // level 1
+            "bg-green-800", // level 2
+            "bg-green-600", // level 3
+            "bg-green-400", // level 4
+          ]
+        : [
+            "bg-gray-200", // level 0 - empty (more visible)
+            "bg-green-100", // level 1
+            "bg-green-300", // level 2
+            "bg-green-500", // level 3
+            "bg-green-700", // level 4
+          ];
+    return colors[level] || colors[0];
   };
 
   const handleDayClick = (weekIndex: number, dayOfWeek: number) => {
@@ -72,20 +104,28 @@ export function Heatmap({ data, onDayClick, theme = "light" }: HeatmapProps) {
   };
 
   return (
-    <div className="commitflow-heatmap">
-      <div className="commitflow-heatmap__grid">
+    <div className={cn("w-full", className)}>
+      {/* Debug info */}
+      <div className="text-xs text-gray-600 dark:text-gray-400 mb-2 p-2 bg-gray-100 dark:bg-gray-800 rounded">
+        Grid: {grid.length} weeks ({grid.length * 7} days total) | DateRange:{" "}
+        {new Date(dateRange.start * 1000).toLocaleDateString()} -{" "}
+        {new Date(dateRange.end * 1000).toLocaleDateString()}
+      </div>
+
+      <div className="flex gap-1.5 overflow-x-auto pb-2">
         {grid.map((week, weekIndex) => (
-          <div key={weekIndex} className="commitflow-heatmap__week">
+          <div key={weekIndex} className="flex flex-col gap-1.5">
             {Array.from({ length: 7 }, (_, dayOfWeek) => {
               const level = week[dayOfWeek.toString()] ?? 0;
               return (
                 <div
                   key={`${weekIndex}-${dayOfWeek}`}
-                  className="commitflow-heatmap__day"
-                  style={{
-                    backgroundColor: getLevelColor(level),
-                    cursor: onDayClick ? "pointer" : "default",
-                  }}
+                  className={cn(
+                    "w-4 h-4 rounded-sm transition-transform duration-100 flex-shrink-0",
+                    getLevelColor(level),
+                    onDayClick &&
+                      "cursor-pointer hover:scale-125 hover:ring-2 hover:ring-gray-400",
+                  )}
                   onClick={() => handleDayClick(weekIndex, dayOfWeek)}
                   title={`${level} contributions`}
                 />
@@ -94,17 +134,24 @@ export function Heatmap({ data, onDayClick, theme = "light" }: HeatmapProps) {
           </div>
         ))}
       </div>
-      <div className="commitflow-heatmap__legend">
-        <span>Less</span>
-        {LEVEL_COLORS[theme].map((color, i) => (
-          <div
-            key={i}
-            className="commitflow-heatmap__legend-item"
-            style={{ backgroundColor: color }}
-          />
-        ))}
-        <span>More</span>
-      </div>
+
+      {showLegend && (
+        <div
+          className={cn(
+            "flex items-center gap-1.5 mt-3 text-xs",
+            theme === "dark" ? "text-gray-400" : "text-gray-600",
+          )}
+        >
+          <span>Less</span>
+          {Array.from({ length: 5 }, (_, i) => (
+            <div
+              key={i}
+              className={cn("w-4 h-4 rounded-sm", getLevelColor(i))}
+            />
+          ))}
+          <span>More</span>
+        </div>
+      )}
     </div>
   );
 }

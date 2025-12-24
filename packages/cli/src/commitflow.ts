@@ -11,6 +11,9 @@
 
 import { spawn } from "child_process";
 import { createInterface } from "readline";
+import { existsSync, readFileSync } from "fs";
+import { dirname, join } from "path";
+import { fileURLToPath } from "url";
 
 interface Options {
   cwd?: string;
@@ -208,9 +211,64 @@ function aggregate(commits: Commit[], repo: string) {
   };
 }
 
+async function launchUI() {
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = dirname(__filename);
+
+  // Check if stats.json exists
+  const statsPath = join(process.cwd(), "stats.json");
+  if (!existsSync(statsPath)) {
+    console.error("commitflow: stats.json not found in current directory");
+    console.error("\nGenerate it first:");
+    console.error("  commitflow --since '30 days ago' > stats.json");
+    process.exit(1);
+  }
+
+  // Read stats.json and pass as environment variable
+  const statsData = readFileSync(statsPath, "utf-8");
+
+  // Find preview package
+  const previewServer = join(
+    __dirname,
+    "../../preview/node_modules/vite/bin/vite.js",
+  );
+
+  if (!existsSync(previewServer)) {
+    console.error("commitflow: preview dependencies not installed");
+    console.error("\nInstall them:");
+    console.error("  cd packages/preview && pnpm install");
+    process.exit(1);
+  }
+
+  console.error(
+    "commitflow: launching preview server at http://localhost:3000",
+  );
+
+  // Launch vite dev server with stats data in env
+  const vite = spawn("node", [previewServer], {
+    cwd: join(__dirname, "../../preview"),
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      VITE_STATS_DATA: statsData,
+    },
+  });
+
+  vite.on("error", (err) => {
+    console.error(`commitflow: failed to launch preview: ${err}`);
+    process.exit(1);
+  });
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const options: Options = { format: "json" };
+
+  // Handle 'ui' subcommand
+  if (args[0] === "ui") {
+    await launchUI();
+    return;
+  }
 
   for (let i = 0; i < args.length; i++) {
     switch (args[i]) {
@@ -230,7 +288,10 @@ async function main() {
         options.format = args[++i] as any;
         break;
       case "--help":
-        console.error(`Usage: commitflow [options]
+        console.error(`Usage: commitflow [command] [options]
+
+Commands:
+  ui               Launch web preview server
 
 Options:
   --cwd <path>      Repository path (default: current directory)
@@ -242,6 +303,9 @@ Options:
 Examples:
   # Generate contribution data with file statistics
   commitflow --since "90 days ago" > stats.json
+
+  # Launch web preview (requires stats.json in current directory)
+  commitflow ui
 
   # Filter by author
   commitflow --author "Linus" > linus-stats.json
