@@ -18,7 +18,5 @@ export interface HeatmapProps extends HTMLAttributes<HTMLDivElement> {
 
 export interface TimelineProps extends HTMLAttributes<HTMLDivElement> {
   data: ContributionData;
-  selectedDate?: string;
-  onClose?: () => void;
   theme?: "light" | "dark";
 }
