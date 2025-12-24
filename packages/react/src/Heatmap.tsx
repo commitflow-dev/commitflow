@@ -15,31 +15,34 @@ export function Heatmap({
 }: HeatmapProps) {
   const { contributions, dateRange } = data;
 
-  // Generate grid data - pure function
-  const grid = useMemo(() => {
-    const weeks: Record<string, number>[] = [];
-
-    // Show at least 52 weeks (1 year) of data
-    // Start from the earliest contribution date, or go back 52 weeks
+  // Calculate start date - derived state
+  const startDate = useMemo(() => {
     const endDate = new Date(dateRange.end * 1000);
-    let startDate = new Date(dateRange.start * 1000);
+    let start = new Date(dateRange.start * 1000);
 
     // If range is too small, extend to show 52 weeks
     const minDate = new Date(endDate);
     minDate.setDate(minDate.getDate() - 52 * 7); // 52 weeks back
 
-    if (startDate > minDate) {
-      startDate = minDate;
+    if (start > minDate) {
+      start = minDate;
     }
 
     // Align start to Sunday
-    const dayOfWeek = startDate.getDay();
-    startDate.setDate(startDate.getDate() - dayOfWeek);
+    const dayOfWeek = start.getDay();
+    start.setDate(start.getDate() - dayOfWeek);
+    start.setHours(0, 0, 0, 0);
+    
+    return start;
+  }, [dateRange]);
 
+  // Generate grid data - pure function
+  const grid = useMemo(() => {
+    const weeks: Record<string, number>[] = [];
+    const endDate = new Date(dateRange.end * 1000);
+    
     // Build complete date range
     const currentDate = new Date(startDate);
-    currentDate.setHours(0, 0, 0, 0);
-
     let currentWeek: Record<string, number> = {};
 
     while (currentDate <= endDate) {
@@ -68,7 +71,7 @@ export function Heatmap({
     }
 
     return weeks;
-  }, [contributions, dateRange]);
+  }, [contributions, dateRange, startDate]);
 
   const getLevelColor = (level: number): string => {
     const colors =
@@ -93,13 +96,13 @@ export function Heatmap({
   const handleDayClick = (weekIndex: number, dayOfWeek: number) => {
     if (!onDayClick) return;
 
-    const startDate = new Date(dateRange.start * 1000);
     const targetDate = new Date(startDate);
     targetDate.setDate(targetDate.getDate() + weekIndex * 7 + dayOfWeek);
 
     const dateStr = targetDate.toISOString().split("T")[0];
-    if (contributions[dateStr]) {
-      onDayClick(dateStr, contributions[dateStr]);
+    // Allow clicking on empty days too (to see empty timeline)
+    if (contributions[dateStr] || true) {
+       onDayClick(dateStr, contributions[dateStr]);
     }
   };
 
