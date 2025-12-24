@@ -1,0 +1,20 @@
+{
+  "name": "@commitflow/cli",
+  "version": "0.0.1",
+  "type": "module",
+  "bin": {
+    "commitflow": "./dist/commitflow.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "postbuild": "chmod +x dist/commitflow.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "typescript": "^5.7.3"
+  }
+}

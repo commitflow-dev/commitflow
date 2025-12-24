@@ -1,0 +1,5 @@
+.gitconfig
+CLAUDE.md
+node_modules
+packages/**/dist/*
+stats.json

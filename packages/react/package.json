@@ -1,0 +1,31 @@
+{
+  "name": "@commitflow/react",
+  "version": "0.0.1",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./style.css": "./dist/style.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc && cp src/style.css dist/style.css",
+    "dev": "tsc --watch"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "dependencies": {
+    "@commitflow/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.6",
+    "typescript": "^5.7.3"
+  }
+}
