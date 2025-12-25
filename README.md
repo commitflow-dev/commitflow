@@ -1,213 +1,230 @@
 # Commitflow
 
-Git contribution analyzer with AI-powered changelog generation.
+Transform git logs into beautiful contribution analytics and AI-powered product changelogs.
 
-## Features
+**Perfect for**: Open source maintainers, product teams, developer communities.
 
-- **Contribution Analytics**: Transform git log into structured statistics with file changes
-- **AI Changelog Generation**: Generate customer-facing product updates automatically
-- **Web Preview**: Interactive UI for visualizing contribution data
-- **Unix Philosophy**: Pipe-friendly, scriptable, silent output
+---
+
+## Quick Start (4 commands)
+
+```bash
+# 1. Install CLI
+npm install -g @commitflow/cli
+
+# 2. Generate contribution data from your repo
+commitflow --since "90 days ago" > stats.json
+
+# 3. Generate AI-powered changelog
+export OPENAI_API_KEY=sk-xxx
+commitflow changelog
+
+# 4. Preview in browser
+commitflow ui
+
+# Use in your React app
+npm install @commitflow/react
+```
+
+That's it. You now have:
+- ✅ Structured contribution data (`stats.json`)
+- ✅ Customer-facing changelog (`changelog.json`)
+- ✅ Interactive web preview
+- ✅ React components for your app
+
+---
+
+## What It Does
+
+### 1. Contribution Analytics
+
+Turn git logs into structured statistics:
+
+```bash
+commitflow --since "30 days ago" > stats.json
+```
+
+**Tracks**:
+- Commits per day/author
+- Lines added/deleted
+- Files changed
+- Author breakdown
+
+### 2. AI Changelog Generation
+
+Transform git commits into customer-facing product updates:
+
+```bash
+commitflow changelog
+```
+
+**Features**:
+- Smart weekly aggregation
+- Professional summaries (no technical jargon)
+- Incremental generation (only processes new commits)
+- Auto-merges with existing changelog
+
+### 3. React Components
+
+Drop-in changelog components for your app:
+
+```tsx
+import { Changelog, ChangelogPage } from '@commitflow/react';
+import '@commitflow/react/style.css';
+import data from './changelog.json';
+
+// Full-page changelog (auto-loads /changelog.json)
+function App() {
+  return <ChangelogPage />;
+}
+
+// Or use the component with custom data
+function Updates() {
+  return <Changelog data={data} theme="dark" />;
+}
+```
+
+**Design Philosophy** (like shadcn/ui):
+- **Copy & Customize**: Components are unstyled, fully customizable
+- **Type-Safe**: Full TypeScript types exported
+- **AI-Friendly**: Ask AI to modify components using types as reference
+- **No Lock-In**: Own your component code
+
+**Customize with AI**:
+```tsx
+// 1. Import types
+import type { ChangelogData, ChangelogWeek } from '@commitflow/react';
+
+// 2. Ask AI (Claude, GPT-4, etc.):
+//    "Create a minimalist Changelog component using these types:
+//     - ChangelogData with metadata.weeksCount and weeks array
+//     - Each week has startDate, endDate, summary, stats, commits
+//     - Use Tailwind CSS, dark mode support
+//     - Style like [your brand reference]"
+```
+
+**All Components**:
+- `CommitFlow` - Full analytics dashboard
+- `Heatmap` - GitHub-style contribution graph
+- `Timeline` - Vertical commit history
+- `Changelog` - Product release notes
+- `ChangelogPage` - Standalone changelog page
+
+---
+
+## Common Use Cases
+
+**Track your project**:
+```bash
+commitflow --since "90 days ago" > stats.json
+commitflow ui
+```
+
+**Generate release notes**:
+```bash
+commitflow changelog --output changelog.json
+```
+
+**Filter by author**:
+```bash
+commitflow --author "John" > john-stats.json
+```
+
+**Custom date range**:
+```bash
+commitflow --since "2024-01-01" --until "2024-12-31" > stats.json
+```
+
+---
+
+## Configuration
+
+### Changelog Generation
+
+```bash
+# Default model: gpt-4o-mini
+commitflow changelog --model gpt-4o
+
+# Custom API endpoint
+commitflow changelog --endpoint https://api.example.com/v1/chat/completions
+
+# API key (or use OPENAI_API_KEY env var)
+commitflow changelog --api-key sk-xxx
+
+# Regenerate from specific commit
+commitflow changelog --reset abc123
+```
+
+### React Component Props
+
+```tsx
+// Changelog with theme
+<Changelog 
+  data={changelogData}
+  theme="dark"
+/>
+
+// Heatmap with interactivity
+<Heatmap 
+  data={statsData}
+  onDayClick={(date, contributions) => console.log(date)}
+  showLegend={true}
+  theme="dark"
+/>
+
+// Standalone changelog page
+<ChangelogPage />
+```
+
+---
 
 ## Installation
 
 ```bash
-pnpm install
-pnpm build
-pnpm link --global
+# CLI
+npm install -g @commitflow/cli
+# or
+pnpm add -g @commitflow/cli
+
+# React SDK
+npm install @commitflow/react
+# or
+pnpm add @commitflow/react
 ```
 
-## CLI Commands
+**Requirements**:
+- Node.js 18+
+- Git repository
 
-### 1. Generate Statistics
+---
 
-Generate contribution data from git history.
+## Advanced Usage
 
-```bash
-# Basic usage - last 30 days with file statistics
-commitflow --since "30 days ago" > stats.json
+- **Pipeline integration** - [See Pipeline Guide](./docs/pipelines.md)
+- **Complete CLI reference** - [See CLI Documentation](./docs/cli.md)
+- **React API reference** - [See React Documentation](./docs/react.md)
+- **Output format specs** - [See Data Structures](./docs/data-formats.md)
 
-# Specific repository
-commitflow --cwd /path/to/repo --since "90 days ago" > stats.json
+---
 
-# Filter by author
-commitflow --author "Linus" > linus-stats.json
+## Contributing
 
-# Custom date range
-commitflow --since "2024-01-01" --until "2024-12-31"
+We welcome contributions! See [CONTRIBUTING.md](./CONTRIBUTING.md) for:
+- Code quality standards
+- Development setup
+- Testing guidelines
+- Architecture principles
 
-# Output formats
-commitflow --format json > stats.json       # Aggregated JSON (default)
-commitflow --format jsonl | jq '.author'    # JSON Lines (one per line)
-```
+---
 
-### 2. Web Preview UI
+## License
 
-Launch interactive web UI to visualize contribution data.
+MIT
 
-```bash
-# Generate stats first
-commitflow --since "90 days ago" > stats.json
+---
 
-# Launch UI (auto-opens browser)
-commitflow ui
-```
+## Links
 
-The UI includes:
-- Contribution heatmap
-- Timeline view
-- File change statistics
-- Author breakdown
-
-### 3. AI Changelog Generation
-
-Generate customer-facing product updates using AI.
-
-```bash
-# Generate changelog from stats.json
-commitflow changelog
-
-# Full workflow
-commitflow --since "90 days ago" > stats.json
-commitflow changelog
-
-# Incremental updates (only processes new commits)
-commitflow changelog
-
-# Custom API configuration
-commitflow changelog \
-  --endpoint https://api.openai.com/v1/chat/completions \
-  --api-key sk-xxx \
-  --model gpt-4o
-
-# Adjust concurrency for faster processing
-commitflow changelog --concurrency 10
-
-# Reset state and regenerate
-commitflow changelog --reset abc123
-commitflow changelog --reset abc123 --force  # Skip confirmation
-```
-
-**Changelog Features:**
-- State tracking via `.commitflow` file
-- Incremental generation (only processes new commits)
-- Weekly aggregation with AI summaries
-- Merges with existing changelog.json
-- Customizable AI prompts
-
-## Pipeline Examples
-
-```bash
-# Most productive day
-commitflow | \
-  jq -r '.contributions | to_entries[] | "\(.key) \(.value | length)"' | \
-  sort -k2 -rn | head -1
-
-# Top 5 contributors by commit count
-commitflow | \
-  jq '.authors' | \
-  head -5
-
-# Real-time monitoring (every minute)
-watch -n 60 'commitflow --since "1 hour ago" | jq .metadata'
-
-# Filter commits by file changes
-commitflow --format jsonl | jq 'select(.additions > 100)'
-```
-
-## React SDK
-
-```tsx
-import { CommitFlow, Changelog, Heatmap } from '@commitflow/react';
-import '@commitflow/react/style.css';
-import data from './stats.json';
-
-// Full contribution visualization
-function App() {
-  return <CommitFlow data={data} theme="dark" />;
-}
-
-// Individual components
-function Stats() {
-  return <Heatmap data={data} />;
-}
-
-function Updates() {
-  const changelogData = { /* ... */ };
-  return <Changelog data={changelogData} />;
-}
-```
-
-## Architecture
-
-```
-commitflow/
-├── packages/
-│   ├── cli/           # commitflow CLI tool
-│   ├── react/         # React 19 SDK + UI
-│   └── shared/        # TypeScript types
-```
-
-## Output Formats
-
-### stats.json Structure
-
-```json
-{
-  "repo": "/path/to/repo",
-  "dateRange": {"start": 1735000000, "end": 1735100000},
-  "contributions": {
-    "2025-12-25": {
-      "Linus": {
-        "count": 5,
-        "additions": 120,
-        "deletions": 45,
-        "files": ["src/core.c", "README.md"],
-        "commits": [...]
-      }
-    }
-  },
-  "authors": ["Linus"],
-  "metadata": {
-    "totalCommits": 5,
-    "totalAuthors": 1,
-    "totalAdditions": 120,
-    "totalDeletions": 45,
-    "totalFiles": 2
-  }
-}
-```
-
-### changelog.json Structure
-
-```json
-{
-  "metadata": {
-    "generatedAt": 1735100000,
-    "weeksCount": 4,
-    "totalCommits": 42
-  },
-  "weeks": [
-    {
-      "startDate": "2025-12-23",
-      "endDate": "2025-12-29",
-      "summary": "Made the app faster and fixed several bugs",
-      "stats": {
-        "commitsCount": 12,
-        "contributorsCount": 3
-      },
-      "commits": ["abc123", "def456"]
-    }
-  ]
-}
-```
-
-## Environment Variables
-
-```bash
-# OpenAI API key for changelog generation
-export OPENAI_API_KEY=sk-xxx
-
-# Or pass via --api-key flag
-commitflow changelog --api-key sk-xxx
-```
+- [GitHub](https://github.com/yourusername/commitflow)
+- [npm](https://www.npmjs.com/package/@commitflow/cli)
+- [Documentation](./docs/)
