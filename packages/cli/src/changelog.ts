@@ -206,7 +206,7 @@ Users can now switch between light and dark themes. The dark mode reduces eye st
 - Smooth 300ms transitions
 
 **Writing Rules:**
-- Avoid technical jargon
+- Avoid technical jargon and leak any internal implementation details, api keys, secrets, etc.
 - Use simple language
 - Use **bold** for key features and benefits (NOT entire sentences)
 - Use backticks for technical terms: \`<Component>\`, \`API\`, \`database\`
@@ -221,6 +221,7 @@ Users can now switch between light and dark themes. The dark mode reduces eye st
 ❌ "Refactored the authentication and authorization layers to improve security"
 ❌ Long paragraphs without line breaks
 ❌ Use any emoji
+❌ We are using Typescript and React ....
 
 Format your response as JSON only, no additional text:
 {
