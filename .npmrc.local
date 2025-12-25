@@ -1,0 +1,2 @@
+# Local Verdaccio registry for testing
+registry=http://localhost:4873
