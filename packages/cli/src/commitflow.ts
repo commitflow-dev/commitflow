@@ -36,12 +36,15 @@ export function timestampToDate(ts: number): string {
   return new Date(ts * 1000).toISOString().split("T")[0];
 }
 
-export function parseNumstat(output: string): {
+/**
+ * Parse a numstat block and accumulate stats
+ * @internal Exported for testing
+ */
+export function parseNumstatBlock(lines: string[]): {
   additions: number;
   deletions: number;
   files: string[];
 } {
-  const lines = output.split("\n");
   let additions = 0;
   let deletions = 0;
   const files: string[] = [];
@@ -64,36 +67,28 @@ export function parseNumstat(output: string): {
   return { additions, deletions, files };
 }
 
-async function getCommitStats(
-  hash: string,
-  cwd: string,
-): Promise<{ additions: number; deletions: number; files: string[] }> {
-  return new Promise((resolve, reject) => {
-    const git = spawn("git", ["show", "--numstat", "--format=", hash], {
-      cwd,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-
-    let stdout = "";
-
-    git.stdout.on("data", (data) => {
-      stdout += data.toString();
-    });
-
-    git.on("close", (code) => {
-      if (code === 0) {
-        resolve(parseNumstat(stdout));
-      } else {
-        resolve({ additions: 0, deletions: 0, files: [] });
-      }
-    });
-
-    git.on("error", reject);
-  });
+/**
+ * Parse numstat output from string (backward-compatible wrapper)
+ * @deprecated Use parseNumstatBlock for new code
+ */
+export function parseNumstat(output: string): {
+  additions: number;
+  deletions: number;
+  files: string[];
+} {
+  return parseNumstatBlock(output.split("\n"));
 }
 
-async function parseGitLog(options: Options): Promise<Commit[]> {
-  const args = ["log", `--format=%H|%an|%ae|%ct|%s`];
+/**
+ * Parse git log with numstat in a SINGLE git command
+ * This is the optimized version - O(1) process spawns instead of O(n)
+ *
+ * Format: Each commit starts with "COMMIT|hash|author|email|timestamp|message"
+ * followed by numstat lines, then empty line
+ */
+async function parseGitLogWithStats(options: Options): Promise<Commit[]> {
+  // Use special prefix to distinguish commit lines from numstat lines
+  const args = ["log", `--format=COMMIT|%H|%an|%ae|%ct|%s`, "--numstat"];
 
   if (options.since) args.push(`--since=${options.since}`);
   if (options.until) args.push(`--until=${options.until}`);
@@ -109,23 +104,53 @@ async function parseGitLog(options: Options): Promise<Commit[]> {
   git.stderr.pipe(process.stderr);
 
   const commits: Commit[] = [];
+  let currentCommit: Commit | null = null;
+  let currentNumstatLines: string[] = [];
+
   const rl = createInterface({ input: git.stdout });
 
   for await (const line of rl) {
-    const parts = line.trim().split("|");
-    if (parts.length >= 5) {
-      const [hash, author, email, timestamp, message] = parts;
-      const ts = parseInt(timestamp, 10);
-      if (!isNaN(ts)) {
+    const trimmed = line.trim();
+
+    if (trimmed.startsWith("COMMIT|")) {
+      // Save previous commit if exists
+      if (currentCommit) {
+        const stats = parseNumstatBlock(currentNumstatLines);
         commits.push({
-          hash,
-          author,
-          email,
-          timestamp: ts,
-          message,
+          ...currentCommit,
+          ...stats,
         });
       }
+
+      // Parse new commit line
+      const parts = trimmed.slice(7).split("|"); // Remove "COMMIT|" prefix
+      if (parts.length >= 5) {
+        const [hash, author, email, timestamp, ...messageParts] = parts;
+        const ts = parseInt(timestamp, 10);
+        if (!isNaN(ts)) {
+          currentCommit = {
+            hash,
+            author,
+            email,
+            timestamp: ts,
+            message: messageParts.join("|"), // Handle messages with pipes
+          };
+          currentNumstatLines = [];
+        }
+      }
+    } else if (trimmed && currentCommit) {
+      // Numstat line
+      currentNumstatLines.push(trimmed);
     }
+  }
+
+  // Don't forget the last commit
+  if (currentCommit) {
+    const stats = parseNumstatBlock(currentNumstatLines);
+    commits.push({
+      ...currentCommit,
+      ...stats,
+    });
   }
 
   await new Promise((resolve, reject) => {
@@ -133,13 +158,7 @@ async function parseGitLog(options: Options): Promise<Commit[]> {
     git.on("error", reject);
   });
 
-  // Fetch stats for each commit (parallel for performance)
-  const statsPromises = commits.map(async (commit) => {
-    const stats = await getCommitStats(commit.hash, cwd);
-    return { ...commit, ...stats };
-  });
-
-  return Promise.all(statsPromises);
+  return commits;
 }
 
 export function aggregate(commits: Commit[], repo: string) {
@@ -373,7 +392,7 @@ Statistics included:
 
   try {
     console.error("commitflow: parsing git log...");
-    const commits = await parseGitLog(options);
+    const commits = await parseGitLogWithStats(options);
     console.error(`commitflow: found ${commits.length} commits`);
 
     const repo = options.cwd || process.cwd();

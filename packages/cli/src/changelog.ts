@@ -206,6 +206,8 @@ Users can now switch between light and dark themes. The dark mode reduces eye st
 - Smooth 300ms transitions
 
 **Writing Rules:**
+- Avoid technical jargon
+- Use simple language
 - Use **bold** for key features and benefits (NOT entire sentences)
 - Use backticks for technical terms: \`<Component>\`, \`API\`, \`database\`
 - Keep paragraphs under 20 words
