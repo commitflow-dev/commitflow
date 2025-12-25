@@ -23,6 +23,7 @@ export interface ChangelogOptions {
   apiKey?: string; // API key
   model?: string; // Model name
   prompt?: string; // Custom prompt
+  concurrency?: number; // Concurrent API requests
   reset?: string; // Reset state from specific commit hash
   force?: boolean; // Skip confirmation for reset
   cwd?: string; // Working directory
