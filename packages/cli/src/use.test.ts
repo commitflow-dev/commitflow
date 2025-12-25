@@ -1,10 +1,11 @@
 /**
  * use command tests
  *
- * Simple tests without external dependencies
- * Tests are run manually or with a test runner
+ * Integration tests using real file system operations
+ * This avoids complex mocking issues with ESM imports
  */
 
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
   resolvePackagePath,
   loadComponentManifest,
@@ -14,165 +15,150 @@ import { tmpdir } from "os";
 import { join } from "path";
 import { mkdirSync, rmSync, existsSync, writeFileSync, readFileSync } from "fs";
 
-// Mock readline for interactive prompts
-async function mockUseCommand(options: any): Promise<string[]> {
-  // Mock readline to always answer "yes"
-  const originalCreateInterface = (await import("readline")).createInterface;
+describe("use command", () => {
+  describe("resolvePackagePath", () => {
+    it("should resolve package path for valid component", () => {
+      const packagePath = resolvePackagePath("changelog");
 
-  (await import("readline")).createInterface = () =>
-    ({
-      question: (_: string, callback: (answer: string) => void) => {
-        callback("yes");
-      },
-      close: () => {},
-    }) as any;
-
-  try {
-    return await useCommand(options);
-  } finally {
-    // Restore original
-    (await import("readline")).createInterface = originalCreateInterface as any;
-  }
-}
-
-async function testResolvePackagePath() {
-  console.log("Testing resolvePackagePath...");
-
-  try {
-    const path = resolvePackagePath("changelog");
-    console.log("✓ Package path resolved:", path);
-  } catch (error) {
-    console.error("✗ resolvePackagePath failed:", error);
-  }
-}
-
-async function testLoadComponentManifest() {
-  console.log("\nTesting loadComponentManifest...");
-
-  try {
-    const packagePath = resolvePackagePath("changelog");
-    const manifest = loadComponentManifest(packagePath, "changelog");
-
-    console.log("✓ Manifest loaded:", {
-      files: manifest.files,
-      export: manifest.export,
-      dependencies: manifest.dependencies,
-    });
-  } catch (error) {
-    console.error("✗ loadComponentManifest failed:", error);
-  }
-}
-
-async function testInvalidComponent() {
-  console.log("\nTesting invalid component...");
-
-  try {
-    const packagePath = resolvePackagePath("changelog");
-    loadComponentManifest(packagePath, "nonexistent");
-    console.error("✗ Should have thrown error for invalid component");
-  } catch (error) {
-    console.log("✓ Correctly threw error:", (error as Error).message);
-  }
-}
-
-async function testCopyFiles() {
-  console.log("\nTesting file copy...");
-
-  const tempDir = join(tmpdir(), `commitflow-test-${Date.now()}`);
-  const testOutputDir = join(tempDir, "components", "ui");
-
-  try {
-    mkdirSync(testOutputDir, { recursive: true });
-
-    const copiedFiles = await mockUseCommand({
-      component: "changelog",
-      path: testOutputDir,
-      overwrite: "force",
+      expect(packagePath).toBeDefined();
+      expect(packagePath).toContain("react");
+      expect(existsSync(packagePath)).toBe(true);
     });
 
-    console.log(`✓ Copied ${copiedFiles.length} file(s):`);
-    copiedFiles.forEach((file) => {
-      const exists = existsSync(file);
-      console.log(`  ${exists ? "✓" : "✗"} ${file}`);
+    it("should handle @react/ prefix", () => {
+      const path1 = resolvePackagePath("changelog");
+      const path2 = resolvePackagePath("@react/changelog");
+
+      expect(path1).toBe(path2);
+    });
+  });
+
+  describe("loadComponentManifest", () => {
+    it("should load manifest for valid component", () => {
+      const packagePath = resolvePackagePath("changelog");
+      const manifest = loadComponentManifest(packagePath, "changelog");
+
+      expect(manifest).toBeDefined();
+      expect(manifest.files).toBeInstanceOf(Array);
+      expect(manifest.files.length).toBeGreaterThan(0);
+      expect(manifest.export).toBe("Changelog");
     });
 
-    // Verify file contents
-    if (copiedFiles.length > 0) {
-      const firstFile = copiedFiles[0];
-      const content = readFileSync(firstFile, "utf-8");
-      console.log(
-        `✓ File content preview (${firstFile}):`,
-        content.substring(0, 100),
+    it("should throw error for invalid component", () => {
+      const packagePath = resolvePackagePath("changelog");
+
+      expect(() => loadComponentManifest(packagePath, "nonexistent")).toThrow(
+        'Component "nonexistent" not found',
       );
-    }
-  } catch (error) {
-    console.error("✗ File copy failed:", error);
-  } finally {
-    // Clean up
-    if (existsSync(tempDir)) {
-      rmSync(tempDir, { recursive: true, force: true });
-    }
-  }
-}
-
-async function testSkipExisting() {
-  console.log("\nTesting skip existing files...");
-
-  const tempDir = join(tmpdir(), `commitflow-test-${Date.now()}`);
-  const testOutputDir = join(tempDir, "components", "ui");
-
-  try {
-    mkdirSync(testOutputDir, { recursive: true });
-
-    // Create existing file
-    const existingFile = join(testOutputDir, "Changelog.tsx");
-    writeFileSync(existingFile, "// existing content", "utf-8");
-    console.log("✓ Created existing file with custom content");
-
-    const copiedFiles = await mockUseCommand({
-      component: "changelog",
-      path: testOutputDir,
-      overwrite: "skip",
     });
 
-    console.log(`✓ Copied ${copiedFiles.length} file(s) (skipped existing)`);
+    it("should list available components in error message", () => {
+      const packagePath = resolvePackagePath("changelog");
 
-    // Verify original content preserved
-    const content = readFileSync(existingFile, "utf-8");
-    if (content === "// existing content") {
-      console.log("✓ Original content preserved");
-    } else {
-      console.error("✗ Original content was overwritten");
-    }
-  } catch (error) {
-    console.error("✗ Skip existing test failed:", error);
-  } finally {
-    // Clean up
-    if (existsSync(tempDir)) {
-      rmSync(tempDir, { recursive: true, force: true });
-    }
-  }
-}
+      expect(() => loadComponentManifest(packagePath, "nonexistent")).toThrow(
+        "Available:",
+      );
+    });
+  });
 
-async function runAllTests() {
-  console.log("=".repeat(60));
-  console.log("CommitFlow use command - Manual Test Suite");
-  console.log("=".repeat(60));
+  describe("useCommand", () => {
+    let tempDir: string;
+    let testOutputDir: string;
 
-  await testResolvePackagePath();
-  await testLoadComponentManifest();
-  await testInvalidComponent();
-  await testCopyFiles();
-  await testSkipExisting();
+    beforeEach(() => {
+      tempDir = join(tmpdir(), `commitflow-test-${Date.now()}`);
+      testOutputDir = join(tempDir, "components", "ui");
+      mkdirSync(testOutputDir, { recursive: true });
+    });
 
-  console.log("\n" + "=".repeat(60));
-  console.log("Tests completed");
-  console.log("=".repeat(60));
-}
+    afterEach(() => {
+      if (existsSync(tempDir)) {
+        rmSync(tempDir, { recursive: true, force: true });
+      }
+    });
 
-// Run tests if executed directly
-if (import.meta.url === `file://${process.argv[1]}`) {
-  runAllTests().catch(console.error);
-}
+    it("should copy files successfully with force overwrite", async () => {
+      const copiedFiles = await useCommand({
+        component: "changelog",
+        path: testOutputDir,
+        overwrite: "force",
+      });
 
-export { runAllTests };
+      expect(copiedFiles.length).toBeGreaterThan(0);
+      expect(copiedFiles[0]).toContain("Changelog.tsx");
+      expect(existsSync(copiedFiles[0])).toBe(true);
+    });
+
+    it("should skip existing files when overwrite=skip", async () => {
+      // Create existing file
+      const existingFile = join(testOutputDir, "Changelog.tsx");
+      writeFileSync(existingFile, "// existing content", "utf-8");
+
+      const copiedFiles = await useCommand({
+        component: "changelog",
+        path: testOutputDir,
+        overwrite: "skip",
+      });
+
+      expect(copiedFiles).toHaveLength(0);
+
+      // Verify original content preserved
+      const content = readFileSync(existingFile, "utf-8");
+      expect(content).toBe("// existing content");
+    });
+
+    it("should overwrite existing files when overwrite=force", async () => {
+      // Create existing file
+      const existingFile = join(testOutputDir, "Changelog.tsx");
+      writeFileSync(existingFile, "// existing content", "utf-8");
+
+      const copiedFiles = await useCommand({
+        component: "changelog",
+        path: testOutputDir,
+        overwrite: "force",
+      });
+
+      expect(copiedFiles.length).toBeGreaterThan(0);
+
+      // Verify content was overwritten
+      const content = readFileSync(existingFile, "utf-8");
+      expect(content).not.toBe("// existing content");
+    });
+
+    it("should strip header comments from copied files", async () => {
+      const copiedFiles = await useCommand({
+        component: "changelog",
+        path: testOutputDir,
+        overwrite: "force",
+      });
+
+      expect(copiedFiles.length).toBeGreaterThan(0);
+
+      const content = readFileSync(copiedFiles[0], "utf-8");
+      // Should not start with JSDoc comment
+      expect(content.trimStart().startsWith("/**")).toBe(false);
+    });
+
+    it("should handle @react/ prefix in component name", async () => {
+      const copiedFiles = await useCommand({
+        component: "@react/changelog",
+        path: testOutputDir,
+        overwrite: "force",
+      });
+
+      expect(copiedFiles.length).toBeGreaterThan(0);
+    });
+
+    it("should return array of copied file paths", async () => {
+      const copiedFiles = await useCommand({
+        component: "changelog",
+        path: testOutputDir,
+        overwrite: "force",
+      });
+
+      expect(Array.isArray(copiedFiles)).toBe(true);
+      expect(copiedFiles.every((f) => typeof f === "string")).toBe(true);
+      expect(copiedFiles.every((f) => existsSync(f))).toBe(true);
+    });
+  });
+});

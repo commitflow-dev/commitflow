@@ -5,7 +5,6 @@
  * - Extreme simplicity
  * - Abundant whitespace (60%+)
  * - Focus on content, not decoration
- * - Subtle animations
  */
 
 import { useMemo, useState, useEffect } from "react";
@@ -96,7 +95,7 @@ function StatPill({
   value: number;
 }) {
   return (
-    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary text-secondary-foreground text-sm backdrop-blur-sm transition-all duration-300 hover:scale-105">
+    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary text-secondary-foreground text-sm backdrop-blur-sm">
       <Icon className="w-4 h-4" strokeWidth={2} />
       <span className="font-medium">{formatNumber(value)}</span>
       <span className="opacity-60">{label}</span>
@@ -119,15 +118,7 @@ function WeekCard({
   const isEven = index % 2 === 0;
 
   return (
-    <div
-      className={`group relative p-8 sm:p-10 rounded-2xl border bg-card text-card-foreground backdrop-blur-xl transition-all duration-500 hover:shadow-2xl hover:scale-[1.02] ${
-        isEven ? "animate-fade-in-left" : "animate-fade-in-right"
-      }`}
-      style={{
-        animationDelay: `${index * 100}ms`,
-        animationFillMode: "both",
-      }}
-    >
+    <div className="group relative p-8 sm:p-10 rounded-2xl border bg-card text-card-foreground backdrop-blur-xl">
       {/* Date badge */}
       <div className="flex items-center justify-between mb-6">
         <div className="text-xs font-semibold tracking-wider uppercase text-muted-foreground opacity-70">
@@ -172,7 +163,7 @@ function WeekCard({
       </div>
 
       {/* Subtle hover indicator */}
-      <div className="absolute top-4 right-4 w-2 h-2 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+      <div className="absolute top-4 right-4 w-2 h-2 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 opacity-0 group-hover:opacity-100" />
     </div>
   );
 }
@@ -193,10 +184,10 @@ export function Changelog({ data, theme = "light" }: ChangelogProps) {
   ).toLocaleDateString();
 
   return (
-    <div className="min-h-screen bg-background transition-colors duration-500">
+    <div className="min-h-screen bg-background">
       {/* Hero Section - Essence Only */}
       <div className="max-w-4xl mx-auto px-6 pt-24 pb-20">
-        <div className="text-center animate-fade-in">
+        <div className="text-center">
           {/* Title - Clean, Bold */}
           <h1 className="text-5xl sm:text-7xl font-semibold tracking-tight mb-6 bg-gradient-to-r from-foreground via-foreground to-foreground bg-clip-text text-transparent">
             What&apos;s New
@@ -223,36 +214,6 @@ export function Changelog({ data, theme = "light" }: ChangelogProps) {
           ))}
         </div>
       </div>
-
-      {/* Animation styles */}
-      <style>{`
-        @keyframes fade-in {
-          from { opacity: 0; transform: translateY(20px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        @keyframes fade-in-left {
-          from { opacity: 0; transform: translateX(-30px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-
-        @keyframes fade-in-right {
-          from { opacity: 0; transform: translateX(30px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-
-        .animate-fade-in {
-          animation: fade-in 0.6s ease-out;
-        }
-
-        .animate-fade-in-left {
-          animation: fade-in-left 0.6s ease-out;
-        }
-
-        .animate-fade-in-right {
-          animation: fade-in-right 0.6s ease-out;
-        }
-      `}</style>
     </div>
   );
 }
@@ -317,7 +278,7 @@ export function ChangelogPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        <div className="rounded-full h-12 w-12 border-b-2 border-primary"></div>
       </div>
     );
   }
@@ -349,7 +310,7 @@ export function ChangelogPage() {
       {/* Theme toggle */}
       <button
         onClick={() => setDarkMode(!darkMode)}
-        className="fixed top-6 right-6 p-3 rounded-full bg-card backdrop-blur-xl border border-border hover:scale-110 transition-all duration-300 shadow-lg z-50"
+        className="fixed top-6 right-6 p-3 rounded-full bg-card backdrop-blur-xl border border-border shadow-lg z-50"
         aria-label="Toggle theme"
       >
         {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}

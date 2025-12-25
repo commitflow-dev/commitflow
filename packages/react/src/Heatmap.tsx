@@ -117,10 +117,9 @@ export function Heatmap({
                 <div
                   key={`${weekIndex}-${dayOfWeek}`}
                   className={cn(
-                    "w-4 h-4 rounded-sm transition-transform duration-100 flex-shrink-0",
+                    "w-4 h-4 rounded-sm flex-shrink-0",
                     getLevelColorClass(level),
-                    onDayClick &&
-                      "cursor-pointer hover:scale-125 hover:ring-2 hover:ring-ring",
+                    onDayClick && "cursor-pointer hover:ring-2 hover:ring-ring",
                   )}
                   onClick={() => handleDayClick(weekIndex, dayOfWeek)}
                   title={`${level} contributions`}
