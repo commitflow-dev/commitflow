@@ -22,12 +22,13 @@
     "dev": "tsc --watch"
   },
   "peerDependencies": {
-    "react": "^19.0.0",
     "clsx": "^2.0.0",
+    "react": "^19.0.0",
     "tailwind-merge": "^2.0.0"
   },
   "dependencies": {
-    "@commitflow/shared": "workspace:*"
+    "@commitflow/shared": "workspace:*",
+    "react-markdown": "^10.1.0"
   },
   "devDependencies": {
     "@types/react": "^19.0.6",

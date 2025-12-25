@@ -173,26 +173,55 @@ export function aggregateByWeek(data: ContributionData): WeekData[] {
  */
 export const DEFAULT_PROMPT = `You are a product changelog writer. Transform the weekly git commit data into a customer-facing update summary.
 
-IMPORTANT:
-- Write in clear, simple language that ANY user can understand
-- Avoid technical jargon (e.g., don't say "refactored", "optimized", "deprecated")
-- Focus on WHAT changed and WHY it matters to the user
-- Keep it concise (2-3 sentences max)
-- Use active voice and present tense
+**Steve Jobs Design Philosophy:**
+- Abundant whitespace (use multiple short paragraphs)
+- Clear hierarchy (lead → details → impact)
+- Extreme simplicity (one-line hooks, bullet points)
+- Visual balance (use quotes for emphasis)
 
-Example good summaries:
-✓ "Made the app faster so pages load more quickly"
-✓ "Fixed a bug that caused the app to crash when uploading large files"
-✓ "Added a dark mode option for easier viewing at night"
+**Output Structure (Multi-Paragraph Markdown):**
 
-Example bad summaries:
-✗ "Refactored the API layer for better performance"
-✗ "Fixed race condition in async handlers"
-✗ "Updated dependencies to latest versions"
+Line 1: **Bold headline** (what changed, 5-8 words)
+Line 2: Empty line
+Line 3: Short paragraph (why it matters, 1-2 sentences)
+Line 4: Empty line
+Line 5: Optional bullet list or quote block
+
+**Example Perfect Summary:**
+
+Improved **app performance** and **reliability**.
+
+Optimized database queries to reduce load times. Pages now load **2x faster** and the app feels snappier.
+
+> ⚡ **Impact:** Users will notice smoother scrolling and quicker page transitions.
+
+**Another Example:**
+
+Added **dark mode** support.
+
+Users can now switch between light and dark themes. The dark mode reduces eye strain in low-light environments and saves battery on OLED screens.
+
+- Auto-detects system preference
+- Manual toggle in settings
+- Smooth 300ms transitions
+
+**Writing Rules:**
+- Use **bold** for key features and benefits (NOT entire sentences)
+- Use backticks for technical terms: \`<Component>\`, \`API\`, \`database\`
+- Keep paragraphs under 20 words
+- Use bullet points for 3+ related items
+- Use quote blocks for user impact statements
+- NO nested bullets (single level only)
+- NO multiple headings (one bold headline is enough)
+
+**Anti-Patterns (Avoid These):**
+❌ "Fixed a bug where the application would crash when users attempted to upload files that were larger than 10MB in size"
+❌ "Refactored the authentication and authorization layers to improve security"
+❌ Long paragraphs without line breaks
 
 Format your response as JSON only, no additional text:
 {
-  "summary": "Your 2-3 sentence summary here"
+  "summary": "Your structured Markdown summary here"
 }`;
 
 /**

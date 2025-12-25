@@ -9,6 +9,17 @@
  */
 
 import { useMemo, useState, useEffect } from "react";
+import ReactMarkdown from "react-markdown";
+import {
+  Sparkles,
+  Users,
+  FileText,
+  Plus,
+  Minus,
+  AlertTriangle,
+  Sun,
+  Moon,
+} from "lucide-react";
 
 export interface ChangelogWeek {
   startDate: string;
@@ -76,12 +87,12 @@ function formatNumber(num: number): string {
  * Stat pill component
  */
 function StatPill({
-  icon,
+  icon: Icon,
   label,
   value,
   theme,
 }: {
-  icon: string;
+  icon: typeof Sparkles;
   label: string;
   value: number;
   theme: "light" | "dark";
@@ -93,7 +104,7 @@ function StatPill({
     <div
       className={`inline-flex items-center gap-2 px-4 py-2 rounded-full ${bgColor} ${textColor} text-sm backdrop-blur-sm transition-all duration-300 hover:scale-105`}
     >
-      <span className="text-lg">{icon}</span>
+      <Icon className="w-4 h-4" strokeWidth={2} />
       <span className="font-medium">{formatNumber(value)}</span>
       <span className="opacity-60">{label}</span>
     </div>
@@ -144,40 +155,40 @@ function WeekCard({
       </div>
 
       {/* Summary - The hero */}
-      <h3
-        className={`text-xl sm:text-2xl font-semibold leading-relaxed mb-8 ${summaryColor}`}
+      <div
+        className={`text-xl sm:text-2xl font-semibold leading-relaxed mb-8 ${summaryColor} prose dark:prose-invert max-w-none`}
       >
-        {week.summary}
-      </h3>
+        <ReactMarkdown>{week.summary}</ReactMarkdown>
+      </div>
 
       {/* Stats pills - minimal, organized */}
       <div className="flex flex-wrap gap-3">
         <StatPill
-          icon="✨"
+          icon={Sparkles}
           label="updates"
           value={week.stats.commitsCount}
           theme={theme}
         />
         <StatPill
-          icon="👥"
+          icon={Users}
           label="contributors"
           value={week.stats.contributorsCount}
           theme={theme}
         />
         <StatPill
-          icon="📝"
+          icon={FileText}
           label="files"
           value={week.stats.filesChangedCount}
           theme={theme}
         />
         <StatPill
-          icon="➕"
+          icon={Plus}
           label="added"
           value={week.stats.additions}
           theme={theme}
         />
         <StatPill
-          icon="➖"
+          icon={Minus}
           label="removed"
           value={week.stats.deletions}
           theme={theme}
@@ -364,7 +375,9 @@ export function ChangelogPage() {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-white dark:bg-gray-950">
         <div className="text-center max-w-md">
-          <div className="text-4xl mb-4">⚠️</div>
+          <div className="flex justify-center mb-4">
+            <AlertTriangle className="w-12 h-12 text-yellow-500" />
+          </div>
           <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
             Changelog data not found
           </h2>
@@ -388,7 +401,7 @@ export function ChangelogPage() {
         className="fixed top-6 right-6 p-3 rounded-full bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl border border-gray-200 dark:border-gray-800 hover:scale-110 transition-all duration-300 shadow-lg z-50"
         aria-label="Toggle theme"
       >
-        {darkMode ? "☀️" : "🌙"}
+        {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
       </button>
     </>
   );

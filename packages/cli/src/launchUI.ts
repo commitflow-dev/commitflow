@@ -45,12 +45,17 @@ export function findPreviewDir(baseDir: string): string | undefined {
 /**
  * Detect if preview directory has prebuilt assets
  */
-export function detectPrebuiltAssets(previewDir: string): { usePrebuilt: boolean; assetsSource: string } {
-  const prebuiltInDir = existsSync(join(previewDir, "index.html")) && existsSync(join(previewDir, "assets"));
+export function detectPrebuiltAssets(previewDir: string): {
+  usePrebuilt: boolean;
+  assetsSource: string;
+} {
+  const prebuiltInDir =
+    existsSync(join(previewDir, "index.html")) &&
+    existsSync(join(previewDir, "assets"));
   const prebuiltInDist = existsSync(join(previewDir, "dist", "index.html"));
   const usePrebuilt = prebuiltInDir || prebuiltInDist;
   const assetsSource = prebuiltInDir ? previewDir : join(previewDir, "dist");
-  
+
   return { usePrebuilt, assetsSource };
 }
 
@@ -59,9 +64,11 @@ export function detectPrebuiltAssets(previewDir: string): { usePrebuilt: boolean
  */
 export function injectStatsData(html: string, statsData: string): string {
   // Escape the JSON for safe embedding in a script tag
-  const escapedData = statsData.replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
+  const escapedData = statsData
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e");
   const dataScript = `<script>window.__COMMITFLOW_DATA__ = ${escapedData};</script>`;
-  
+
   // Insert before closing </head> or before </body>
   if (html.includes("</head>")) {
     return html.replace("</head>", `${dataScript}\n</head>`);
@@ -85,6 +92,16 @@ export async function launchUI() {
 
   // Read stats.json
   const statsData = readFileSync(statsPath, "utf-8");
+
+  // Check if changelog.json exists (optional)
+  const changelogPath = join(process.cwd(), "changelog.json");
+  let changelogData: string | null = null;
+  if (existsSync(changelogPath)) {
+    changelogData = readFileSync(changelogPath, "utf-8");
+    console.error(
+      "commitflow: changelog.json detected, will render changelog view",
+    );
+  }
 
   // Try to find vite in multiple locations
   const possiblePaths = [
@@ -162,11 +179,13 @@ export async function launchUI() {
   // Determine if we have prebuilt assets
   // - Production: previewDir itself contains index.html and assets/
   // - Development: previewDir/dist contains the built files
-  const prebuiltInDir = existsSync(join(previewDir, "index.html")) && existsSync(join(previewDir, "assets"));
+  const prebuiltInDir =
+    existsSync(join(previewDir, "index.html")) &&
+    existsSync(join(previewDir, "assets"));
   const prebuiltInDist = existsSync(join(previewDir, "dist", "index.html"));
   const usePrebuilt = prebuiltInDir || prebuiltInDist;
   const assetsSource = prebuiltInDir ? previewDir : join(previewDir, "dist");
-  
+
   if (usePrebuilt) {
     execSync(`cp -r "${assetsSource}"/* "${tempDir}"/`);
   } else {
@@ -181,13 +200,24 @@ export async function launchUI() {
   if (existsSync(indexPath)) {
     let indexHtml = readFileSync(indexPath, "utf-8");
     // Escape the JSON for safe embedding in a script tag
-    const escapedData = statsData.replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
-    const dataScript = `<script>window.__COMMITFLOW_DATA__ = ${escapedData};</script>`;
+    const escapedStats = statsData
+      .replace(/</g, "\\u003c")
+      .replace(/>/g, "\\u003e");
+    let scripts = `<script>window.__COMMITFLOW_DATA__ = ${escapedStats};</script>`;
+
+    // Inject changelog data if available
+    if (changelogData) {
+      const escapedChangelog = changelogData
+        .replace(/</g, "\\u003c")
+        .replace(/>/g, "\\u003e");
+      scripts += `\n<script>window.__COMMITFLOW_CHANGELOG__ = ${escapedChangelog};</script>`;
+    }
+
     // Insert before closing </head> or before </body>
     if (indexHtml.includes("</head>")) {
-      indexHtml = indexHtml.replace("</head>", `${dataScript}\n</head>`);
+      indexHtml = indexHtml.replace("</head>", `${scripts}\n</head>`);
     } else {
-      indexHtml = indexHtml.replace("</body>", `${dataScript}\n</body>`);
+      indexHtml = indexHtml.replace("</body>", `${scripts}\n</body>`);
     }
     writeFileSync(indexPath, indexHtml);
   }
@@ -195,7 +225,7 @@ export async function launchUI() {
   // Use 'vite preview' for prebuilt assets (serves static files properly)
   // Use 'vite' dev server for development mode
   // --outDir . tells vite preview to serve from current directory instead of 'dist'
-  const viteArgs = usePrebuilt 
+  const viteArgs = usePrebuilt
     ? ["preview", "--outDir", ".", "--port", port.toString()]
     : ["--port", port.toString()];
 
