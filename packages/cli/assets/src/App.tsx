@@ -2,14 +2,52 @@ import { useState, useEffect } from "react";
 import { CommitFlow } from "@commitflow/react";
 import type { ContributionData } from "@commitflow/shared";
 
-// Read from environment variable (injected by CLI)
-const INITIAL_DATA = import.meta.env.VITE_STATS_DATA
-  ? (JSON.parse(import.meta.env.VITE_STATS_DATA) as ContributionData)
-  : null;
+// Extend window type for injected data
+declare global {
+  interface Window {
+    __COMMITFLOW_DATA__?: ContributionData;
+  }
+}
+
+// Read from injected window variable (preferred) or environment variable
+let INITIAL_DATA: ContributionData | null = null;
+try {
+  // First try window.__COMMITFLOW_DATA__ (injected by CLI into HTML)
+  if (typeof window !== "undefined" && window.__COMMITFLOW_DATA__) {
+    INITIAL_DATA = window.__COMMITFLOW_DATA__;
+  }
+  // Fallback to VITE_STATS_DATA env var (build-time)
+  else if (import.meta.env.VITE_STATS_DATA) {
+    INITIAL_DATA = JSON.parse(import.meta.env.VITE_STATS_DATA) as ContributionData;
+  }
+} catch (e) {
+  console.warn("Failed to parse stats data", e);
+}
 
 function App() {
-  const [data] = useState<ContributionData | null>(INITIAL_DATA);
+  const [data, setData] = useState<ContributionData | null>(INITIAL_DATA);
+  const [loading, setLoading] = useState(!INITIAL_DATA);
   const [darkMode, setDarkMode] = useState(false);
+
+  useEffect(() => {
+    // If no initial data, try to fetch from stats.json as last resort
+    if (!data) {
+      setLoading(true);
+      fetch("/stats.json")
+        .then((res) => {
+          if (!res.ok) throw new Error("Failed to load stats.json");
+          return res.json();
+        })
+        .then((jsonData) => {
+          setData(jsonData);
+          setLoading(false);
+        })
+        .catch((err) => {
+          console.error(err);
+          setLoading(false);
+        });
+    }
+  }, []);
 
   useEffect(() => {
     // Auto-detect system preference
@@ -28,25 +66,15 @@ function App() {
     }
   }, [darkMode]);
 
-  if (!data) {
+  if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <div className="text-center max-w-md animate-fade-in">
-          <div className="text-6xl mb-4">⚠️</div>
-          <h1 className="text-2xl font-semibold mb-2">No Data Found</h1>
-          <p className="text-gray-500 dark:text-gray-400 mb-6">
-            No stats data available
-          </p>
-          <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 text-left text-sm">
-            <p className="font-medium mb-2">Generate stats first:</p>
-            <code className="block bg-gray-100 dark:bg-gray-800 p-3 rounded text-xs overflow-x-auto">
-              commitflow --since "30 days ago" {">"} stats.json
-            </code>
-          </div>
-        </div>
+      <div className="min-h-screen flex items-center justify-center p-4 bg-white dark:bg-gray-950">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
       </div>
     );
   }
+
+  
 
   return (
     <div className="min-h-screen bg-white dark:bg-gray-950 transition-colors duration-300">

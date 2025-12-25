@@ -11,10 +11,6 @@
 
 import { spawn } from "child_process";
 import { createInterface } from "readline";
-import { existsSync, readFileSync } from "fs";
-import { dirname, join } from "path";
-import { fileURLToPath } from "url";
-import { platform } from "os";
 import { createServer } from "net";
 
 interface Options {

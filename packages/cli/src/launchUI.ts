@@ -2,7 +2,7 @@ import { spawn, execSync } from "child_process";
 import { existsSync, readFileSync, writeFileSync, mkdtempSync } from "fs";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
-import { platform } from "os";
+import { platform, tmpdir } from "os";
 import { rm } from "fs/promises";
 import { findAvailablePort } from "./commitflow.js";
 
@@ -87,28 +87,61 @@ export async function launchUI() {
   const port = await findAvailablePort(3000);
   const url = `http://localhost:${port}`;
 
-  // Create a temporary directory for stats.json
-  const tempDir = mkdtempSync(join(process.cwd(), ".commitflow-preview-"));
+  // Create a temporary directory under system temp folder
+  const tempDir = mkdtempSync(join(tmpdir(), "commitflow-preview-"));
   const tempStatsPath = join(tempDir, "stats.json");
+  console.error(`commitflow: using temporary directory ${tempDir}`);
   writeFileSync(tempStatsPath, statsData);
 
   console.error(`commitflow: launching preview server at ${url}`);
 
-  // Copy preview assets to temp directory
-  const previewAssets = join(previewDir, "dist");
-  if (existsSync(previewAssets)) {
-    execSync(`cp -r "${previewAssets}"/* "${tempDir}"/`);
+  // Determine if we have prebuilt assets
+  // - Production: previewDir itself contains index.html and assets/
+  // - Development: previewDir/dist contains the built files
+  const prebuiltInDir = existsSync(join(previewDir, "index.html")) && existsSync(join(previewDir, "assets"));
+  const prebuiltInDist = existsSync(join(previewDir, "dist", "index.html"));
+  const usePrebuilt = prebuiltInDir || prebuiltInDist;
+  const assetsSource = prebuiltInDir ? previewDir : join(previewDir, "dist");
+  
+  if (usePrebuilt) {
+    execSync(`cp -r "${assetsSource}"/* "${tempDir}"/`);
   } else {
-    // Development mode, use assets directly
+    // Development mode without build, copy source files
     execSync(
       `cp -r "${previewDir}"/index.html "${previewDir}"/assets "${tempDir}"/ 2>/dev/null || true`,
     );
   }
 
-  // Launch vite dev server
-  const vite = spawn("node", [vitePath, "--port", port.toString()], {
+  // Inject stats data directly into index.html
+  const indexPath = join(tempDir, "index.html");
+  if (existsSync(indexPath)) {
+    let indexHtml = readFileSync(indexPath, "utf-8");
+    // Escape the JSON for safe embedding in a script tag
+    const escapedData = statsData.replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
+    const dataScript = `<script>window.__COMMITFLOW_DATA__ = ${escapedData};</script>`;
+    // Insert before closing </head> or before </body>
+    if (indexHtml.includes("</head>")) {
+      indexHtml = indexHtml.replace("</head>", `${dataScript}\n</head>`);
+    } else {
+      indexHtml = indexHtml.replace("</body>", `${dataScript}\n</body>`);
+    }
+    writeFileSync(indexPath, indexHtml);
+  }
+
+  // Use 'vite preview' for prebuilt assets (serves static files properly)
+  // Use 'vite' dev server for development mode
+  // --outDir . tells vite preview to serve from current directory instead of 'dist'
+  const viteArgs = usePrebuilt 
+    ? ["preview", "--outDir", ".", "--port", port.toString()]
+    : ["--port", port.toString()];
+
+  const vite = spawn("node", [vitePath, ...viteArgs], {
     cwd: tempDir,
     stdio: "inherit",
+    env: {
+      ...process.env,
+      VITE_STATS_DATA: statsData,
+    },
   });
 
   // Clean up temp directory on exit
@@ -126,6 +159,15 @@ export async function launchUI() {
     console.error(`commitflow: failed to launch preview: ${err}`);
     process.exit(1);
   });
+
+  // Handle Ctrl+C and termination signals
+  const handleSignal = async () => {
+    vite.kill();
+    await cleanup();
+    process.exit(0);
+  };
+  process.on("SIGINT", handleSignal);
+  process.on("SIGTERM", handleSignal);
 
   // Wait for server to start, then open browser
   vite.on("spawn", () => {

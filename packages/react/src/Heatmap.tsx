@@ -109,13 +109,13 @@ export function Heatmap({
   return (
     <div className={cn("w-full", className)}>
       {/* Debug info */}
-      <div className="text-xs text-gray-600 dark:text-gray-400 mb-2 p-2 bg-gray-100 dark:bg-gray-800 rounded">
+      <div className="text-xs text-gray-600 dark:text-gray-400 mb-2 p-2 bg-transparent rounded">
         Grid: {grid.length} weeks ({grid.length * 7} days total) | DateRange:{" "}
         {new Date(dateRange.start * 1000).toLocaleDateString()} -{" "}
         {new Date(dateRange.end * 1000).toLocaleDateString()}
       </div>
 
-      <div className="flex gap-1.5 overflow-x-auto pb-2">
+      <div className="flex gap-1.5 justify-center overflow-x-auto pb-2">
         {grid.map((week, weekIndex) => (
           <div key={weekIndex} className="flex flex-col gap-1.5">
             {Array.from({ length: 7 }, (_, dayOfWeek) => {
