@@ -196,7 +196,8 @@ Format your response as JSON only, no additional text:
 }`;
 
 /**
- * Call AI API to generate summary
+ * Call AI API to generate summary with retry logic
+ * Returns summary and accumulated token usage
  */
 export async function generateSummary(
   weekData: WeekData,
@@ -204,8 +205,72 @@ export async function generateSummary(
   apiKey: string,
   model: string,
   prompt: string,
-  timeout: number = 30000,
-): Promise<string> {
+  timeout: number = 60000,
+  maxRetries: number = 3,
+): Promise<{
+  summary: string;
+  tokens: { prompt: number; completion: number; total: number };
+}> {
+  let lastError: Error | null = null;
+  let totalTokens = { prompt: 0, completion: 0, total: 0 };
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      const result = await generateSummaryOnce(
+        weekData,
+        endpoint,
+        apiKey,
+        model,
+        prompt,
+        timeout,
+      );
+      return result;
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+
+      if (attempt < maxRetries) {
+        // Exponential backoff: 1s, 2s, 4s
+        const backoffDelay = Math.pow(2, attempt - 1) * 1000;
+        console.error(
+          `  ! Attempt ${attempt}/${maxRetries} failed: ${lastError.message}`,
+        );
+        console.error(`  ! Retrying in ${backoffDelay / 1000}s...`);
+        await new Promise((resolve) => setTimeout(resolve, backoffDelay));
+      }
+    }
+  }
+
+  // All retries failed
+  throw new Error(
+    `Failed after ${maxRetries} attempts: ${lastError?.message || "Unknown error"}`,
+  );
+}
+
+/**
+ * Extract filename from full path for token efficiency
+ */
+function extractFilename(filepath: string): string {
+  // For display purposes, show only filename and immediate parent dir
+  const parts = filepath.split("/");
+  if (parts.length <= 2) return filepath;
+  return ".../" + parts.slice(-2).join("/");
+}
+
+/**
+ * Single API call to generate summary
+ * Returns summary and token usage
+ */
+async function generateSummaryOnce(
+  weekData: WeekData,
+  endpoint: string,
+  apiKey: string,
+  model: string,
+  prompt: string,
+  timeout: number,
+): Promise<{
+  summary: string;
+  tokens: { prompt: number; completion: number; total: number };
+}> {
   const messages = [
     {
       role: "system",
@@ -215,14 +280,9 @@ export async function generateSummary(
       role: "user",
       content: JSON.stringify(
         {
-          week: {
-            start: weekData.startDate,
-            end: weekData.endDate,
-          },
           stats: weekData.stats,
-          sampleCommits: weekData.commits.slice(0, 10).map((c) => ({
+          commits: weekData.commits.map((c) => ({
             message: c.message,
-            author: c.author,
           })),
         },
         null,
@@ -245,7 +305,7 @@ export async function generateSummary(
         model,
         messages,
         temperature: 0.7,
-        max_tokens: 200,
+        max_tokens: 10000,
       }),
       signal: controller.signal,
     });
@@ -260,10 +320,16 @@ export async function generateSummary(
     }
 
     const result = await response.json();
-    const content = result.choices?.[0]?.message?.content;
+
+    // Support both OpenAI (content) and Zhipu AI (reasoning_content) formats
+    const message = result.choices?.[0]?.message;
+    const content = message?.content || message?.reasoning_content;
 
     if (!content) {
-      throw new Error("Invalid API response: missing content");
+      console.error("  ! Raw API response:", JSON.stringify(result, null, 2));
+      throw new Error(
+        `Invalid API response: missing content. Response structure: ${JSON.stringify(result)}`,
+      );
     }
 
     const jsonMatch = content.match(/\{[\s\S]*\}/);
@@ -272,7 +338,19 @@ export async function generateSummary(
     }
 
     const parsed = JSON.parse(jsonMatch[0]);
-    return parsed.summary || content;
+
+    // Extract token usage if available
+    const usage = result.usage;
+    const tokens = {
+      prompt: usage?.prompt_tokens || 0,
+      completion: usage?.completion_tokens || 0,
+      total: usage?.total_tokens || 0,
+    };
+
+    return {
+      summary: parsed.summary || content,
+      tokens,
+    };
   } catch (error) {
     clearTimeout(timeoutId);
     if (error instanceof Error) {
@@ -334,11 +412,15 @@ export function filterChangelogData(
 
 /**
  * Generate changelog with AI
+ * Returns changelog data and token usage statistics
  */
 export async function generateChangelog(
   data: ContributionData,
   options: ChangelogOptions = {},
-): Promise<ChangelogData> {
+): Promise<{
+  changelog: ChangelogData;
+  tokens: { prompt: number; completion: number; total: number };
+}> {
   const {
     endpoint = "https://api.openai.com/v1/chat/completions",
     apiKey = process.env.OPENAI_API_KEY || "",
@@ -355,6 +437,7 @@ export async function generateChangelog(
   // Aggregate by week
   const weeksData = aggregateByWeek(data);
   const weeks: ChangelogWeek[] = [];
+  let totalTokens = { prompt: 0, completion: 0, total: 0 };
 
   // Generate summaries serially with progress
   for (let i = 0; i < weeksData.length; i++) {
@@ -364,35 +447,26 @@ export async function generateChangelog(
     // Show progress
     console.error(`[${i + 1}/${weeksData.length}] ${weekKey}`);
 
-    try {
-      const summary = await generateSummary(
-        weekData,
-        endpoint,
-        apiKey,
-        model,
-        prompt,
-      );
+    const result = await generateSummary(
+      weekData,
+      endpoint,
+      apiKey,
+      model,
+      prompt,
+    );
 
-      weeks.push({
-        startDate: weekData.startDate,
-        endDate: weekData.endDate,
-        summary,
-        stats: weekData.stats,
-        commits: weekData.commits.map((c) => c.hash),
-      });
-    } catch (error) {
-      // Fallback to default summary on error
-      weeks.push({
-        startDate: weekData.startDate,
-        endDate: weekData.endDate,
-        summary: `${weekData.stats.commitsCount} updates to improve your experience.`,
-        stats: weekData.stats,
-        commits: weekData.commits.map((c) => c.hash),
-      });
-      console.error(
-        `  ! Failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
+    // Accumulate token counts
+    totalTokens.prompt += result.tokens.prompt;
+    totalTokens.completion += result.tokens.completion;
+    totalTokens.total += result.tokens.total;
+
+    weeks.push({
+      startDate: weekData.startDate,
+      endDate: weekData.endDate,
+      summary: result.summary,
+      stats: weekData.stats,
+      commits: weekData.commits.map((c) => c.hash.slice(0, 8)),
+    });
   }
 
   const metadata = {
@@ -403,9 +477,12 @@ export async function generateChangelog(
   };
 
   return {
-    metadata,
-    weeks,
-    prompt,
+    changelog: {
+      metadata,
+      weeks,
+      prompt,
+    },
+    tokens: totalTokens,
   };
 }
 
@@ -540,9 +617,29 @@ export async function changelogCommand(options: ChangelogOptions = {}) {
 
   // Generate changelog
   console.error(`commitflow: generating changelog with AI`);
-  const changelog = await generateChangelog(data, options);
+  let result: {
+    changelog: ChangelogData;
+    tokens: { prompt: number; completion: number; total: number };
+  };
+  try {
+    result = await generateChangelog(data, options);
+  } catch (error) {
+    console.error(`commitflow: fatal error during generation`);
+    console.error(
+      `  ${error instanceof Error ? error.message : String(error)}`,
+    );
+    console.error(`commitflow: state was NOT updated (no changes saved)`);
+    process.exit(1);
+    return; // unreachable but for type safety
+  }
   console.error(
-    `commitflow: generated ${changelog.weeks.length} weeks of updates`,
+    `commitflow: generated ${result.changelog.weeks.length} weeks of updates`,
+  );
+
+  // Output token usage
+  console.error(
+    `commitflow: tokens used: ${result.tokens.total} ` +
+      `(prompt: ${result.tokens.prompt}, completion: ${result.tokens.completion})`,
   );
 
   // Load existing changelog if exists
@@ -558,11 +655,11 @@ export async function changelogCommand(options: ChangelogOptions = {}) {
   }
 
   // Merge changelogs
-  let finalChangelog = changelog;
+  let finalChangelog = result.changelog;
   if (existingChangelog) {
     finalChangelog = {
-      ...changelog,
-      weeks: [...existingChangelog.weeks, ...changelog.weeks],
+      ...result.changelog,
+      weeks: [...existingChangelog.weeks, ...result.changelog.weeks],
     };
   }
 
@@ -571,7 +668,7 @@ export async function changelogCommand(options: ChangelogOptions = {}) {
   await writeFile(output, JSON.stringify(finalChangelog, null, 2), "utf-8");
   console.error(`commitflow: wrote ${output}`);
 
-  // Update state
+  // Update state (only after successful completion)
   if (latestHash) {
     State.updateState(latestHash, cwd);
     console.error(`commitflow: state updated to ${latestHash}`);
