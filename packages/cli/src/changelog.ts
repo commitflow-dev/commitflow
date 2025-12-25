@@ -173,7 +173,7 @@ export function aggregateByWeek(data: ContributionData): WeekData[] {
  */
 export const DEFAULT_PROMPT = `You are a product changelog writer. Transform the weekly git commit data into a customer-facing update summary.
 
-**Steve Jobs Design Philosophy:**
+**Design Philosophy:**
 - Abundant whitespace (use multiple short paragraphs)
 - Clear hierarchy (lead → details → impact)
 - Extreme simplicity (one-line hooks, bullet points)
@@ -193,7 +193,7 @@ Improved **app performance** and **reliability**.
 
 Optimized database queries to reduce load times. Pages now load **2x faster** and the app feels snappier.
 
-> ⚡ **Impact:** Users will notice smoother scrolling and quicker page transitions.
+> **Impact:** Users will notice smoother scrolling and quicker page transitions.
 
 **Another Example:**
 
@@ -218,6 +218,7 @@ Users can now switch between light and dark themes. The dark mode reduces eye st
 ❌ "Fixed a bug where the application would crash when users attempted to upload files that were larger than 10MB in size"
 ❌ "Refactored the authentication and authorization layers to improve security"
 ❌ Long paragraphs without line breaks
+❌ Use any emoji
 
 Format your response as JSON only, no additional text:
 {
