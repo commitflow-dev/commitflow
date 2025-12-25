@@ -227,16 +227,42 @@ async function launchUI() {
   // Read stats.json and pass as environment variable
   const statsData = readFileSync(statsPath, "utf-8");
 
-  // Find preview package
-  const previewServer = join(
-    __dirname,
-    "../../preview/node_modules/vite/bin/vite.js",
-  );
+  // Try to find vite in multiple locations
+  const possiblePaths = [
+    // 1. Development: monorepo preview package
+    join(__dirname, "../../preview/node_modules/vite/bin/vite.js"),
+    // 2. Production: CLI package dependencies
+    join(__dirname, "../node_modules/vite/bin/vite.js"),
+    // 3. Global: user's node_modules
+    join(process.cwd(), "node_modules/vite/bin/vite.js"),
+  ];
 
-  if (!existsSync(previewServer)) {
-    console.error("commitflow: preview dependencies not installed");
-    console.error("\nInstall them:");
-    console.error("  cd packages/preview && pnpm install");
+  let vitePath = possiblePaths.find((p) => existsSync(p));
+
+  // If not found, try to resolve from current package
+  if (!vitePath) {
+    try {
+      const resolved = require.resolve("vite/bin/vite.js");
+      vitePath = resolved;
+    } catch {
+      // ignore
+    }
+  }
+
+  if (!vitePath) {
+    console.error("commitflow: vite not found");
+    console.error("\nInstall dependencies:");
+    console.error("  pnpm add -D vite");
+    process.exit(1);
+  }
+
+  // Determine preview directory
+  const previewDir = existsSync(join(__dirname, "../../preview"))
+    ? join(__dirname, "../../preview") // Development: monorepo
+    : join(__dirname, "../assets/preview"); // Production: bundled assets
+
+  if (!existsSync(previewDir)) {
+    console.error("commitflow: preview assets not found");
     process.exit(1);
   }
 
@@ -245,8 +271,8 @@ async function launchUI() {
   );
 
   // Launch vite dev server with stats data in env
-  const vite = spawn("node", [previewServer], {
-    cwd: join(__dirname, "../../preview"),
+  const vite = spawn("node", [vitePath], {
+    cwd: previewDir,
     stdio: "inherit",
     env: {
       ...process.env,
