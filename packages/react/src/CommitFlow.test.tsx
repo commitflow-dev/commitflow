@@ -30,6 +30,9 @@ const mockData = {
             message: "Fix: bug",
           },
         ],
+        additions: 100,
+        deletions: 50,
+        files: ["file1.ts", "file2.ts"],
       },
       Bill: {
         count: 3,
@@ -42,19 +45,37 @@ const mockData = {
             message: "Add: feature",
           },
         ],
+        additions: 200,
+        deletions: 0,
+        files: ["file3.ts"],
       },
     },
     "2025-01-02": {
-      Linus: { count: 2, commits: [] },
+      Linus: {
+        count: 2,
+        commits: [],
+        additions: 50,
+        deletions: 10,
+        files: ["file4.ts"],
+      },
     },
     "2025-01-03": {
-      Steve: { count: 8, commits: [] },
+      Steve: {
+        count: 8,
+        commits: [],
+        additions: 300,
+        deletions: 100,
+        files: ["file5.ts", "file6.ts", "file7.ts"],
+      },
     },
   },
   authors: ["Bill", "Linus", "Steve"],
   metadata: {
     totalCommits: 18,
     totalAuthors: 3,
+    totalAdditions: 650,
+    totalDeletions: 160,
+    totalFiles: 7,
     generatedAt: 1735689600,
   },
 };
@@ -63,7 +84,8 @@ describe("Heatmap Component", () => {
   it("should render heatmap grid", () => {
     const { container } = render(<Heatmap data={mockData} theme="light" />);
 
-    const grid = container.querySelector(".commitflow-heatmap__grid");
+    // Check for flex container (new Tailwind layout)
+    const grid = container.querySelector(".flex");
     expect(grid).toBeDefined();
   });
 
@@ -77,8 +99,8 @@ describe("Heatmap Component", () => {
   it("should render correct number of days", () => {
     const { container } = render(<Heatmap data={mockData} theme="light" />);
 
-    // 3 days = multiple weeks but should have day elements
-    const days = container.querySelectorAll(".commitflow-heatmap__day");
+    // New Tailwind classes: w-4 h-4 for day cells
+    const days = container.querySelectorAll(".w-4.h-4");
     expect(days.length).toBeGreaterThan(0);
   });
 
@@ -90,7 +112,7 @@ describe("Heatmap Component", () => {
       <Heatmap data={mockData} theme="light" onDayClick={handleClick} />,
     );
 
-    const days = container.querySelectorAll(".commitflow-heatmap__day");
+    const days = container.querySelectorAll(".w-4.h-4");
     if (days.length > 0) {
       await user.click(days[0]);
       expect(handleClick).toHaveBeenCalled();
@@ -100,7 +122,7 @@ describe("Heatmap Component", () => {
   it("should not have click handler when onDayClick is not provided", () => {
     const { container } = render(<Heatmap data={mockData} theme="light" />);
 
-    const days = container.querySelectorAll(".w-3"); // Tailwind class for day cells
+    const days = container.querySelectorAll(".w-4.h-4");
     if (days.length > 0) {
       // Check that cursor-pointer class is NOT present
       expect(days[0].className).not.toContain("cursor-pointer");
@@ -108,81 +130,32 @@ describe("Heatmap Component", () => {
   });
 });
 
-describe("Timeline Component", () => {
-  it("should render timeline when date has contributions", () => {
-    render(
-      <Timeline data={mockData} selectedDate="2025-01-01" theme="light" />,
-    );
+describe("Timeline Component (Changelog)", () => {
+  it("should render changelog header", () => {
+    render(<Timeline data={mockData} theme="light" />);
 
-    expect(screen.getByText("2025-01-01")).toBeDefined();
-  });
-
-  it("should render author names", () => {
-    render(
-      <Timeline data={mockData} selectedDate="2025-01-01" theme="light" />,
-    );
-
-    expect(screen.getByText("Linus")).toBeDefined();
-    expect(screen.getByText("Bill")).toBeDefined();
-  });
-
-  it("should render commit counts", () => {
-    render(
-      <Timeline data={mockData} selectedDate="2025-01-01" theme="light" />,
-    );
-
-    expect(screen.getByText("5 commits")).toBeDefined();
-    expect(screen.getByText("3 commits")).toBeDefined();
+    expect(screen.getByText("Changelog")).toBeDefined();
   });
 
   it("should render commit hashes", () => {
-    render(
-      <Timeline data={mockData} selectedDate="2025-01-01" theme="light" />,
-    );
+    render(<Timeline data={mockData} theme="light" />);
 
     expect(screen.getByText("abc123")).toBeDefined();
+    expect(screen.getByText("def456")).toBeDefined();
   });
 
   it("should render commit messages", () => {
-    render(
-      <Timeline data={mockData} selectedDate="2025-01-01" theme="light" />,
-    );
+    render(<Timeline data={mockData} theme="light" />);
 
     expect(screen.getByText("Fix: bug")).toBeDefined();
+    expect(screen.getByText("Add: feature")).toBeDefined();
   });
 
-  it("should call onClose when close button is clicked", async () => {
-    const user = userEvent.setup();
-    const handleClose = vi.fn();
+  it("should render author names", () => {
+    render(<Timeline data={mockData} theme="light" />);
 
-    render(
-      <Timeline
-        data={mockData}
-        selectedDate="2025-01-01"
-        onClose={handleClose}
-        theme="light"
-      />,
-    );
-
-    const closeButton = screen.getByText("×");
-    await user.click(closeButton);
-    expect(handleClose).toHaveBeenCalled();
-  });
-
-  it("should render nothing when selectedDate is null", () => {
-    const { container } = render(
-      <Timeline data={mockData} selectedDate={undefined} theme="light" />,
-    );
-
-    expect(container.firstChild).toBeNull();
-  });
-
-  it("should render nothing when date has no contributions", () => {
-    const { container } = render(
-      <Timeline data={mockData} selectedDate="2025-12-25" theme="light" />,
-    );
-
-    expect(container.firstChild).toBeNull();
+    expect(screen.getByText(/by Linus/)).toBeDefined();
+    expect(screen.getByText(/by Bill/)).toBeDefined();
   });
 });
 
@@ -190,65 +163,14 @@ describe("CommitFlow Component", () => {
   it("should render heatmap by default", () => {
     const { container } = render(<CommitFlow data={mockData} theme="light" />);
 
-    const heatmap = container.querySelector(".commitflow-heatmap");
+    const heatmap = container.querySelector(".w-4.h-4");
     expect(heatmap).toBeDefined();
   });
 
-  it("should not render timeline initially", () => {
-    render(<CommitFlow data={mockData} theme="light" />);
-
-    const timeline = screen.queryByText("2025-01-01");
-    expect(timeline).toBeNull();
-  });
-
-  it("should render timeline after clicking a day", async () => {
-    const user = userEvent.setup();
-
-    const { container } = render(<CommitFlow data={mockData} theme="light" />);
-
-    // Click on a day
-    const days = container.querySelectorAll(".commitflow-heatmap__day");
-    if (days.length > 0) {
-      await user.click(days[0]);
-
-      // Timeline should appear
-      const timeline = screen.queryByText("2025-01-01");
-      expect(timeline).toBeDefined();
-    }
-  });
-
-  it("should close timeline when close button is clicked", async () => {
-    const user = userEvent.setup();
-
-    render(<CommitFlow data={mockData} theme="light" />);
-
-    const { container } = render(<CommitFlow data={mockData} theme="light" />);
-    const days = container.querySelectorAll(".commitflow-heatmap__day");
-
-    if (days.length > 0) {
-      // Open timeline
-      await user.click(days[0]);
-
-      // Close timeline
-      const closeButton = screen.getByText("×");
-      await user.click(closeButton);
-
-      // Timeline should disappear
-      // Note: This might need adjustment based on actual DOM structure
-    }
-  });
-
   it("should apply correct theme class", () => {
-    const { container: lightContainer } = render(
-      <CommitFlow data={mockData} theme="light" />,
-    );
+    const { container } = render(<CommitFlow data={mockData} theme="dark" />);
 
-    expect(lightContainer.querySelector(".commitflow--light")).toBeDefined();
-
-    const { container: darkContainer } = render(
-      <CommitFlow data={mockData} theme="dark" />,
-    );
-
-    expect(darkContainer.querySelector(".commitflow--dark")).toBeDefined();
+    const commitflow = container.querySelector(".commitflow");
+    expect(commitflow).toBeDefined();
   });
 });

@@ -13,6 +13,11 @@ export default defineConfig({
     globals: true,
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
+    include: [
+      "packages/cli/src/**/*.test.ts",
+      "packages/react/src/**/*.test.tsx",
+    ],
+    exclude: ["packages/**/dist/**", "node_modules/**"],
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],
