@@ -14,6 +14,8 @@ import { createInterface } from "readline";
 import { existsSync, readFileSync } from "fs";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
+import { platform } from "os";
+import { createServer } from "net";
 
 interface Options {
   cwd?: string;
@@ -211,79 +213,40 @@ function aggregate(commits: Commit[], repo: string) {
   };
 }
 
-async function launchUI() {
-  const __filename = fileURLToPath(import.meta.url);
-  const __dirname = dirname(__filename);
+// Check if a port is available
+function isPortAvailable(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const server = createServer();
 
-  // Check if stats.json exists
-  const statsPath = join(process.cwd(), "stats.json");
-  if (!existsSync(statsPath)) {
-    console.error("commitflow: stats.json not found in current directory");
-    console.error("\nGenerate it first:");
-    console.error("  commitflow --since '30 days ago' > stats.json");
-    process.exit(1);
-  }
+    server.once("error", () => {
+      resolve(false);
+    });
 
-  // Read stats.json and pass as environment variable
-  const statsData = readFileSync(statsPath, "utf-8");
+    server.once("listening", () => {
+      server.close();
+      resolve(true);
+    });
 
-  // Try to find vite in multiple locations
-  const possiblePaths = [
-    // 1. Development: monorepo preview package
-    join(__dirname, "../../preview/node_modules/vite/bin/vite.js"),
-    // 2. Production: CLI package dependencies
-    join(__dirname, "../node_modules/vite/bin/vite.js"),
-    // 3. Global: user's node_modules
-    join(process.cwd(), "node_modules/vite/bin/vite.js"),
-  ];
+    server.listen(port, "127.0.0.1");
+  });
+}
 
-  let vitePath = possiblePaths.find((p) => existsSync(p));
-
-  // If not found, try to resolve from current package
-  if (!vitePath) {
-    try {
-      const resolved = require.resolve("vite/bin/vite.js");
-      vitePath = resolved;
-    } catch {
-      // ignore
+// Find an available port starting from the given port
+export async function findAvailablePort(startPort: number): Promise<number> {
+  let port = startPort;
+  while (!(await isPortAvailable(port))) {
+    port++;
+    if (port > startPort + 100) {
+      // Give up after 100 attempts
+      throw new Error("No available port found");
     }
   }
+  return port;
+}
 
-  if (!vitePath) {
-    console.error("commitflow: vite not found");
-    console.error("\nInstall dependencies:");
-    console.error("  pnpm add -D vite");
-    process.exit(1);
-  }
-
-  // Determine preview directory
-  const previewDir = existsSync(join(__dirname, "../../preview"))
-    ? join(__dirname, "../../preview") // Development: monorepo
-    : join(__dirname, "../assets/preview"); // Production: bundled assets
-
-  if (!existsSync(previewDir)) {
-    console.error("commitflow: preview assets not found");
-    process.exit(1);
-  }
-
-  console.error(
-    "commitflow: launching preview server at http://localhost:3000",
-  );
-
-  // Launch vite dev server with stats data in env
-  const vite = spawn("node", [vitePath], {
-    cwd: previewDir,
-    stdio: "inherit",
-    env: {
-      ...process.env,
-      VITE_STATS_DATA: statsData,
-    },
-  });
-
-  vite.on("error", (err) => {
-    console.error(`commitflow: failed to launch preview: ${err}`);
-    process.exit(1);
-  });
+// Handle 'ui' subcommand by delegating to launchUI module
+async function launchUI() {
+  await (await import("./launchUI.js")).launchUI();
 }
 
 async function main() {

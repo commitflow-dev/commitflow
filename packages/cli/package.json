@@ -10,8 +10,9 @@
     "assets"
   ],
   "scripts": {
-    "build": "tsc && pnpm build:preview",
+    "build": "tsc && pnpm build:preview && pnpm copy:preview",
     "build:preview": "cd assets && vite build",
+    "copy:preview": "mkdir -p dist/preview && cp -r assets/dist/* dist/preview/",
     "dev": "tsc --watch",
     "postbuild": "chmod +x dist/commitflow.js"
   },
