@@ -245,6 +245,25 @@ async function launchUI() {
   await (await import("./launchUI.js")).launchUI();
 }
 
+// Handle 'changelog' subcommand
+async function handleChangelog(options: Record<string, string>) {
+  const { changelogCommand } = await import("./changelog.js");
+  await changelogCommand({
+    input: options.input,
+    output: options.output,
+    endpoint: options.endpoint,
+    apiKey: options["api-key"],
+    model: options.model,
+    prompt: options.prompt,
+    concurrency: options.concurrency
+      ? parseInt(options.concurrency, 10)
+      : undefined,
+    reset: options.reset,
+    force: options.force !== undefined,
+    cwd: options.cwd,
+  });
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const options: Options = { format: "json" };
@@ -252,6 +271,23 @@ async function main() {
   // Handle 'ui' subcommand
   if (args[0] === "ui") {
     await launchUI();
+    return;
+  }
+
+  // Handle 'changelog' subcommand
+  if (args[0] === "changelog") {
+    const options: Record<string, string> = {};
+    for (let i = 1; i < args.length; i++) {
+      if (
+        args[i].startsWith("--") &&
+        args[i + 1] &&
+        !args[i + 1].startsWith("--")
+      ) {
+        const key = args[i].slice(2);
+        options[key] = args[++i];
+      }
+    }
+    await handleChangelog(options);
     return;
   }
 
@@ -277,6 +313,7 @@ async function main() {
 
 Commands:
   ui               Launch web preview server
+  changelog        Generate AI-powered product changelog
 
 Options:
   --cwd <path>      Repository path (default: current directory)
@@ -285,12 +322,39 @@ Options:
   --author <name>   Filter by author
   --format <fmt>    Output format: json (default) | jsonl
 
+Changelog Options:
+  --input <path>        Input stats.json path (default: ./stats.json)
+  --output <path>       Output changelog.json path (default: ./changelog.json)
+  --endpoint <url>      API endpoint (default: OpenAI)
+  --api-key <key>       API key (or use OPENAI_API_KEY env var)
+  --model <name>        Model name (default: gpt-4o-mini)
+  --prompt <text>       Custom AI prompt
+  --concurrency <num>   Concurrent API requests (default: 5)
+  --reset <hash>        Reset state from specific commit hash (requires confirmation)
+  --force               Skip confirmation for reset
+  --cwd <path>          Working directory (default: current directory)
+
 Examples:
   # Generate contribution data with file statistics
   commitflow --since "90 days ago" > stats.json
 
   # Launch web preview (requires stats.json in current directory)
   commitflow ui
+
+  # Generate customer-facing changelog
+  commitflow changelog
+
+  # Generate changelog (incremental, skips already processed commits)
+  commitflow changelog
+
+  # Reset and regenerate from specific commit
+  commitflow changelog --reset abc123
+
+  # Reset without confirmation
+  commitflow changelog --reset abc123 --force
+
+  # Use custom API endpoint and model
+  commitflow changelog --endpoint https://api.example.com/v1/chat/completions --api-key sk-xxx --model custom-model
 
   # Filter by author
   commitflow --author "Linus" > linus-stats.json

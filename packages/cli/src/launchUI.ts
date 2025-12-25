@@ -262,6 +262,6 @@ export async function launchUI() {
       open.on("error", () => {
         // Ignore if open command fails (e.g., on headless servers)
       });
-    }, 1500); // Wait 1.5 seconds for server to start
+    }, 50); // Wait 1.5 seconds for server to start
   });
 }
