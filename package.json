@@ -6,9 +6,9 @@
     "build": "pnpm -r build",
     "dev": "pnpm -r dev",
     "clean": "rm -rf node_modules packages/*/node_modules packages/*/dist",
-    "test": "vitest",
+    "test": "vitest run",
     "test:ui": "vitest --ui",
-    "test:coverage": "vitest --coverage",
+    "test:coverage": "vitest --coverage --run",
     "link:global": "pnpm build && pnpm link --global -r"
   },
   "devDependencies": {

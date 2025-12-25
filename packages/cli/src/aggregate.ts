@@ -31,11 +31,11 @@ interface ContributionData {
   };
 }
 
-function timestampToDate(ts: number): string {
+export function timestampToDate(ts: number): string {
   return new Date(ts * 1000).toISOString().split('T')[0];
 }
 
-function aggregate(commits: GitCommit[], repo: string): ContributionData {
+export function aggregate(commits: GitCommit[], repo: string): ContributionData {
   const contributions: Record<string, Record<string, { count: number; commits: GitCommit[] }>> = {};
   const authors = new Set<string>();
   let minTime = Infinity;

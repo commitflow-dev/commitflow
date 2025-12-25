@@ -4,3 +4,4 @@ node_modules
 packages/**/dist/*
 stats.json
 UISPEC.md
+coverage

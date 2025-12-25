@@ -22,7 +22,7 @@ interface ParseOptions {
 // Git log format: hash|author|email|timestamp|message
 const GIT_FORMAT = '%H|%an|%ae|%ct|%s';
 
-function buildGitArgs(options: ParseOptions): string[] {
+export function buildGitArgs(options: ParseOptions): string[] {
   const args = [
     'log',
     `--format=${GIT_FORMAT}`,
@@ -35,7 +35,7 @@ function buildGitArgs(options: ParseOptions): string[] {
   return args;
 }
 
-function parseLine(line: string): object | null {
+export function parseLine(line: string): object | null {
   try {
     const [hash, author, email, timestamp, message] = line.split('|');
     return {

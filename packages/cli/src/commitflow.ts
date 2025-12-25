@@ -32,11 +32,11 @@ interface Commit {
   files?: string[];
 }
 
-function timestampToDate(ts: number): string {
+export function timestampToDate(ts: number): string {
   return new Date(ts * 1000).toISOString().split("T")[0];
 }
 
-function parseNumstat(output: string): {
+export function parseNumstat(output: string): {
   additions: number;
   deletions: number;
   files: string[];
@@ -142,7 +142,7 @@ async function parseGitLog(options: Options): Promise<Commit[]> {
   return Promise.all(statsPromises);
 }
 
-function aggregate(commits: Commit[], repo: string) {
+export function aggregate(commits: Commit[], repo: string) {
   const contributions: Record<string, Record<string, any>> = {};
   const authors = new Set<string>();
   let minTime = Infinity;

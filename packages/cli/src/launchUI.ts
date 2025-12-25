@@ -6,6 +6,70 @@ import { platform, tmpdir } from "os";
 import { rm } from "fs/promises";
 import { findAvailablePort } from "./commitflow.js";
 
+// Exported pure functions for testability
+
+/**
+ * Find vite binary path from various locations
+ */
+export function findVitePath(baseDir: string): string | undefined {
+  const possiblePaths = [
+    // 1. Development: monorepo preview package
+    join(baseDir, "../../preview/node_modules/vite/bin/vite.js"),
+    // 2. Production: CLI package dependencies
+    join(baseDir, "../node_modules/vite/bin/vite.js"),
+    // 3. Global: user's node_modules
+    join(process.cwd(), "node_modules/vite/bin/vite.js"),
+  ];
+
+  return possiblePaths.find((p) => existsSync(p));
+}
+
+/**
+ * Find preview directory from various locations
+ */
+export function findPreviewDir(baseDir: string): string | undefined {
+  const possiblePreviewDirs = [
+    // 1. Development: monorepo preview package
+    join(baseDir, "../../preview"),
+    // 2. Production: built preview in dist
+    join(baseDir, "../preview"),
+    // 3. Production: assets in dist
+    join(baseDir, "preview"),
+    // 4. Development relative to dist
+    join(baseDir, "../../assets"),
+  ];
+
+  return possiblePreviewDirs.find((dir) => existsSync(dir));
+}
+
+/**
+ * Detect if preview directory has prebuilt assets
+ */
+export function detectPrebuiltAssets(previewDir: string): { usePrebuilt: boolean; assetsSource: string } {
+  const prebuiltInDir = existsSync(join(previewDir, "index.html")) && existsSync(join(previewDir, "assets"));
+  const prebuiltInDist = existsSync(join(previewDir, "dist", "index.html"));
+  const usePrebuilt = prebuiltInDir || prebuiltInDist;
+  const assetsSource = prebuiltInDir ? previewDir : join(previewDir, "dist");
+  
+  return { usePrebuilt, assetsSource };
+}
+
+/**
+ * Inject stats data into HTML content
+ */
+export function injectStatsData(html: string, statsData: string): string {
+  // Escape the JSON for safe embedding in a script tag
+  const escapedData = statsData.replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
+  const dataScript = `<script>window.__COMMITFLOW_DATA__ = ${escapedData};</script>`;
+  
+  // Insert before closing </head> or before </body>
+  if (html.includes("</head>")) {
+    return html.replace("</head>", `${dataScript}\n</head>`);
+  } else {
+    return html.replace("</body>", `${dataScript}\n</body>`);
+  }
+}
+
 export async function launchUI() {
   const __filename = fileURLToPath(import.meta.url);
   const __dirname = dirname(__filename);
