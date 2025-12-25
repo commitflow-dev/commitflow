@@ -22,15 +22,15 @@ commitflow changelog
 # 4. Preview in browser
 commitflow ui
 
-# Use in your React app
-npm install @commitflow/react
+# Copy React components to your project (like shadcn/ui)
+commitflow use @react/changelog
 ```
 
 That's it. You now have:
 - ✅ Structured contribution data (`stats.json`)
 - ✅ Customer-facing changelog (`changelog.json`)
 - ✅ Interactive web preview
-- ✅ React components for your app
+- ✅ React components copied to your project (fully customizable)
 
 ---
 
@@ -64,51 +64,61 @@ commitflow changelog
 - Incremental generation (only processes new commits)
 - Auto-merges with existing changelog
 
-### 3. React Components
+### 3. React Components (Copy Source Code)
 
-Drop-in changelog components for your app:
+Copy component source files directly to your project (like shadcn/ui):
 
+```bash
+# Copy Changelog component to ./src/components/ui
+commitflow use @react/changelog
+
+# Copy to custom directory
+commitflow use @react/timeline --path ./components
+
+# Copy all available components
+commitflow use @react/changelog
+commitflow use @react/timeline
+commitflow use @react/heatmap
+```
+
+**Use in your React app**:
 ```tsx
-import { Changelog, ChangelogPage } from '@commitflow/react';
-import '@commitflow/react/style.css';
+import { Changelog } from './components/ui/Changelog';
 import data from './changelog.json';
 
-// Full-page changelog (auto-loads /changelog.json)
-function App() {
-  return <ChangelogPage />;
-}
-
-// Or use the component with custom data
 function Updates() {
   return <Changelog data={data} theme="dark" />;
 }
 ```
 
 **Design Philosophy** (like shadcn/ui):
-- **Copy & Customize**: Components are unstyled, fully customizable
-- **Type-Safe**: Full TypeScript types exported
-- **AI-Friendly**: Ask AI to modify components using types as reference
-- **No Lock-In**: Own your component code
+- **Copy & Customize**: Components are copied to your project, fully customizable
+- **Type-Safe**: Full TypeScript support
+- **AI-Friendly**: Ask AI to modify components using the source code
+- **No Lock-In**: You own the component code
 
-**Customize with AI**:
-```tsx
-// 1. Import types
-import type { ChangelogData, ChangelogWeek } from '@commitflow/react';
+**Conflict Resolution**:
+```bash
+# Ask before overwriting (default)
+commitflow use @react/changelog
+# → File exists: ./src/components/ui/Changelog.tsx. Overwrite? (yes/no):
 
-// 2. Ask AI (Claude, GPT-4, etc.):
-//    "Create a minimalist Changelog component using these types:
-//     - ChangelogData with metadata.weeksCount and weeks array
-//     - Each week has startDate, endDate, summary, stats, commits
-//     - Use Tailwind CSS, dark mode support
-//     - Style like [your brand reference]"
+# Force overwrite all files
+commitflow use @react/changelog --overwrite force
+
+# Skip existing files
+commitflow use @react/changelog --overwrite skip
 ```
 
-**All Components**:
-- `CommitFlow` - Full analytics dashboard
-- `Heatmap` - GitHub-style contribution graph
+**Available Components**:
+- `Changelog` - Product release notes (Steve Jobs design)
 - `Timeline` - Vertical commit history
-- `Changelog` - Product release notes
-- `ChangelogPage` - Standalone changelog page
+- `Heatmap` - GitHub-style contribution graph
+
+**Note**: After copying components, you may need to install dependencies:
+```bash
+npm install react-markdown lucide-react
+```
 
 ---
 
@@ -181,15 +191,13 @@ commitflow changelog --reset abc123
 ## Installation
 
 ```bash
-# CLI
+# CLI (only)
 npm install -g @commitflow/cli
 # or
 pnpm add -g @commitflow/cli
 
-# React SDK
-npm install @commitflow/react
-# or
-pnpm add @commitflow/react
+# React components are copied to your project (not installed)
+commitflow use @react/changelog
 ```
 
 **Requirements**:

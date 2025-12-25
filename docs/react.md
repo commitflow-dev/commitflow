@@ -1,29 +1,84 @@
-# React API Reference
+# React Components - Copy Source Code
 
 ## Overview
 
-`@commitflow/react` provides React components for visualizing git contribution data. All components follow a pure functional approach with Tailwind CSS for styling.
+Commitflow React components are designed to be **copied directly into your project** (similar to shadcn/ui). This gives you complete control over the code, allowing full customization without any npm package dependencies.
+
+## Philosophy
+
+**Copy & Customize** - Not "install and import"
+
+- ✅ **You own the code**: Components are copied to your project
+- ✅ **Full customization**: Modify anything, no restrictions
+- ✅ **No lock-in**: Not tied to package versions or updates
+- ✅ **AI-friendly**: Ask AI to modify components using the source code
+- ✅ **Type-safe**: Full TypeScript support
 
 ## Installation
 
+### Step 1: Copy Components
+
 ```bash
-npm install @commitflow/react @commitflow/shared
+# Copy Changelog component
+commitflow use @react/changelog
+
+# Copy Timeline component
+commitflow use @react/timeline
+
+# Copy Heatmap component
+commitflow use @react/heatmap
+
+# Copy to custom directory
+commitflow use @react/changelog --path ./components
 ```
 
-## Components
+### Step 2: Install Dependencies
 
-### CommitFlow
+After copying components, install required dependencies:
 
-Main analytics dashboard combining heatmap and timeline.
+```bash
+npm install react-markdown lucide-react clsx tailwind-merge
+# or
+pnpm add react-markdown lucide-react clsx tailwind-merge
+```
 
-```typescript
-import { CommitFlow } from '@commitflow/react';
-import type { ContributionData } from '@commitflow/shared';
+### Step 3: Use in Your App
+
+```tsx
+import { Changelog } from './components/ui/Changelog';
+import changelogData from './changelog.json';
 
 function App() {
-  const data: ContributionData = { /* ... */ };
+  return <Changelog data={changelogData} theme="dark" />;
+}
+```
 
-  return <CommitFlow data={data} theme="light" />;
+## Available Components
+
+### Changelog
+
+Product release notes component with AI-generated summaries.
+
+**Files copied:**
+- `Changelog.tsx` (~300 lines)
+
+**Usage:**
+```tsx
+import { Changelog } from './components/ui/Changelog';
+import type { ChangelogData } from './types';
+
+function ReleaseNotes() {
+  const [data, setData] = useState<ChangelogData | null>(null);
+
+  useEffect(() => {
+    fetch('/changelog.json')
+      .then(res => res.json())
+      .then(setData);
+  }, []);
+
+  if (!data) return <div>Loading...</div>;
+
+  return <Changelog data={data} theme="light" />;
 }
 ```
 
@@ -31,38 +86,38 @@ function App() {
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `data` | `ContributionData` | **required** | Contribution data from CLI |
+| `data` | `ChangelogData` | **required** | Changelog data from CLI |
 | `theme` | `"light" \| "dark"` | `"light"` | Visual theme |
 
-**Usage:**
-
-```tsx
-import { CommitFlow } from '@commitflow/react';
-import { useState, useEffect } from 'react';
-
-function Dashboard() {
-  const [data, setData] = useState<ContributionData | null>(null);
-
-  useEffect(() => {
-    fetch('/stats.json')
-      .then(res => res.json())
-      .then(setData);
-  }, []);
-
-  if (!data) return <div>Loading...</div>;
-
-  return <CommitFlow data={data} theme="dark" />;
-}
-```
+**Features:**
+- Steve Jobs design philosophy (minimalist, abundant whitespace)
+- Markdown-formatted summaries
+- Weekly aggregation with stats
+- Responsive design
+- Dark mode support
 
 ---
 
-### Heatmap
+### Timeline
 
-GitHub-style contribution graph showing commit activity over time.
+Chronological commit history in vertical format.
 
-```typescript
-import { Heatmap } from '@commitflow/react';
+**Files copied:**
+- `Timeline.tsx` (~100 lines)
+- `types.ts` (shared types)
+
+**Usage:**
+```tsx
+import { Timeline } from './components/ui/Timeline';
+import type { ContributionData } from './types';
+
+function CommitHistory() {
+  return (
+    <div className="max-w-3xl mx-auto">
+      <Timeline data={data} theme="dark" />
+    </div>
+  );
+}
 ```
 
 **Props:**
@@ -70,23 +125,30 @@ import { Heatmap } from '@commitflow/react';
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `data` | `ContributionData` | **required** | Contribution data |
-| `onDayClick` | `(date: string, contributions: Record<string, any>) => void` | `undefined` | Click handler callback |
 | `theme` | `"light" \| "dark"` | `"light"` | Visual theme |
-| `showLegend` | `boolean` | `true` | Show "Less/More" legend |
 | `className` | `string` | `undefined` | Additional CSS classes |
 
-**Contribution Levels:**
+**Features:**
+- Reverse chronological order (newest first)
+- Grouped by date
+- Shows commit hash, message, and author
+- Visual timeline with dots and connecting lines
 
-- **Level 0**: No commits (gray)
-- **Level 1**: 1-9 commits (light green)
-- **Level 2**: 10-99 commits (medium green)
-- **Level 3**: 100-999 commits (dark green)
-- **Level 4**: 1000+ commits (darkest green)
+---
+
+### Heatmap
+
+GitHub-style contribution graph.
+
+**Files copied:**
+- `Heatmap.tsx` (~120 lines)
+- `types.ts` (shared types, if not already copied)
+- `lib/utils.ts` (utility functions)
 
 **Usage:**
-
 ```tsx
-import { Heatmap } from '@commitflow/react';
+import { Heatmap } from './components/ui/Heatmap';
+import type { ContributionData } from './types';
 
 function ActivityGraph() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -103,7 +165,6 @@ function ActivityGraph() {
         onDayClick={handleDayClick}
         theme="dark"
         showLegend={true}
-        className="max-w-4xl mx-auto"
       />
       {selectedDate && <div>Selected: {selectedDate}</div>}
     </div>
@@ -111,98 +172,285 @@ function ActivityGraph() {
 }
 ```
 
-**Interactive Example:**
-
-```tsx
-function HeatmapWithDetails() {
-  const [details, setDetails] = useState<any>(null);
-
-  return (
-    <div className="space-y-4">
-      <Heatmap
-        data={data}
-        onDayClick={(date, contributions) => {
-          const totalCommits = Object.values(contributions)
-            .reduce((sum: number, item: any) => sum + item.count, 0);
-          setDetails({ date, totalCommits, contributions });
-        }}
-        theme="light"
-      />
-
-      {details && (
-        <div className="p-4 bg-blue-50 rounded-lg">
-          <h3 className="font-semibold">{details.date}</h3>
-          <p>{details.totalCommits} commits</p>
-          {Object.entries(details.contributions).map(([author, data]: [string, any]) => (
-            <div key={author}>{author}: {data.count} commits</div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-```
-
----
-
-### Timeline
-
-Chronological commit history displayed in vertical format (Changelog style).
-
-```typescript
-import { Timeline } from '@commitflow/react';
-```
-
 **Props:**
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `data` | `ContributionData` | **required** | Contribution data |
+| `onDayClick` | `(date: string, contributions: any) => void` | `undefined` | Click handler |
 | `theme` | `"light" \| "dark"` | `"light"` | Visual theme |
+| `showLegend` | `boolean` | `true` | Show "Less/More" legend |
 | `className` | `string` | `undefined` | Additional CSS classes |
 
-**Usage:**
+**Contribution Levels:**
+- Level 0: No commits (gray)
+- Level 1: 1-9 commits (light color)
+- Level 2: 10-99 commits (medium color)
+- Level 3: 100-999 commits (dark color)
+- Level 4: 1000+ commits (darkest color)
+
+## CLI Command Options
+
+### Basic Usage
+
+```bash
+commitflow use @react/changelog
+```
+
+This copies the component to `./src/components/ui/` (default path).
+
+### Custom Output Path
+
+```bash
+commitflow use @react/timeline --path ./components
+```
+
+### Conflict Resolution
+
+When files already exist, you can choose how to handle conflicts:
+
+```bash
+# Ask before overwriting (default, interactive)
+commitflow use @react/changelog
+# → File exists: ./src/components/ui/Changelog.tsx. Overwrite? (yes/no):
+
+# Force overwrite all files (no prompts)
+commitflow use @react/changelog --overwrite force
+
+# Skip existing files (no prompts)
+commitflow use @react/changelog --overwrite skip
+```
+
+### Copy Multiple Components
+
+```bash
+# Copy all components
+commitflow use @react/changelog
+commitflow use @react/timeline
+commitflow use @react/heatmap
+```
+
+Or use a loop:
+```bash
+for component in changelog timeline heatmap; do
+  commitflow use @react/$component
+done
+```
+
+## Customization
+
+### Modify Component Styles
+
+Since you own the code, you can modify anything:
 
 ```tsx
-import { Timeline } from '@commitflow/react';
-
-function CommitHistory() {
+// In your copied Changelog.tsx
+export function Changelog({ data, theme = "light" }: ChangelogProps) {
+  // Change the design as you wish
   return (
-    <div className="max-w-3xl mx-auto">
-      <Timeline
-        data={data}
-        theme="dark"
-        className="py-8"
-      />
+    <div className="my-custom-styles">
+      {/* Your custom implementation */}
     </div>
   );
 }
 ```
 
-**Features:**
+### Use AI to Customize
 
-- Reverse chronological order (newest first)
-- Grouped by date
-- Shows commit hash, message, and author
-- Visual timeline with dots and connecting lines
+Copy the component code, then ask AI (Claude, GPT-4, etc.):
 
----
+```
+"Modify this Changelog component to:
+- Use card-based layout instead of timeline
+- Add category tags for each week
+- Change color scheme to match our brand (blue/indigo)
+- Add search/filter functionality
 
-### Changelog
-
-Product release notes component with AI-generated summaries.
-
-```typescript
-import { Changelog, ChangelogPage, ChangelogData, ChangelogWeek } from '@commitflow/react';
+Here's the current component code:
+[paste your Changelog.tsx code]
 ```
 
-**Types:**
+### Update Component
 
-```typescript
-interface ChangelogWeek {
-  startDate: string;        // ISO date (YYYY-MM-DD)
+When we release updates to components:
+
+```bash
+# Force overwrite with latest version
+commitflow use @react/changelog --overwrite force
+
+# Then manually re-apply your customizations
+```
+
+**Tip:** Keep your customizations in a separate branch or file to make updates easier.
+
+## Data Loading
+
+### Generate Data
+
+```bash
+# Generate contribution statistics
+commitflow --since "90 days ago" > stats.json
+
+# Generate changelog
+export OPENAI_API_KEY=sk-xxx
+commitflow changelog
+```
+
+### Load Data in React
+
+```tsx
+// From public directory
+function App() {
+  const [data, setData] = useState(null);
+
+  useEffect(() => {
+    fetch('/stats.json')
+      .then(res => res.json())
+      .then(setData);
+  }, []);
+
+  return data && <Heatmap data={data} />;
+}
+
+// From imported JSON (Vite)
+import statsData from '/stats.json';
+<Heatmap data={statsData} />
+
+// From imported JSON (Next.js)
+import statsData from '../public/stats.json';
+<Heatmap data={statsData} />
+```
+
+## Framework Integration
+
+### Next.js (App Router)
+
+```tsx
+// app/changelog/page.tsx
+'use client';
+
+import { Changelog } from '@/components/ui/Changelog';
+
+export default function ChangelogPage() {
+  const [data, setData] = useState(null);
+
+  useEffect(() => {
+    fetch('/changelog.json')
+      .then(res => res.json())
+      .then(setData);
+  }, []);
+
+  if (!data) return <div>Loading...</div>;
+
+  return <Changelog data={data} />;
+}
+```
+
+### Vite
+
+```tsx
+// src/App.tsx
+import { Changelog } from './components/ui/Changelog';
+import changelogData from '/changelog.json';
+
+function App() {
+  return <Changelog data={changelogData} />;
+}
+```
+
+### Create React App
+
+```tsx
+// src/App.js
+import { Changelog } from './components/ui/Changelog';
+import changelogData from './changelog.json';
+
+function App() {
+  return <Changelog data={changelogData} />;
+}
+```
+
+## Tailwind CSS Configuration
+
+Components use Tailwind CSS with CSS variables for theming.
+
+### Install Tailwind
+
+```bash
+npm install -D tailwindcss postcss autoprefixer
+npx tailwindcss init -p
+```
+
+### Configure tailwind.config.js
+
+```js
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+  darkMode: ['class'],
+  content: [
+    './src/**/*.{ts,tsx}',
+  ],
+  theme: {
+    extend: {
+      colors: {
+        border: 'hsl(var(--border))',
+        input: 'hsl(var(--input))',
+        ring: 'hsl(var(--ring))',
+        background: 'hsl(var(--background))',
+        foreground: 'hsl(var(--foreground))',
+        primary: {
+          DEFAULT: 'hsl(var(--primary))',
+          foreground: 'hsl(var(--primary-foreground))',
+        },
+        secondary: {
+          DEFAULT: 'hsl(var(--secondary))',
+          foreground: 'hsl(var(--secondary-foreground))',
+        },
+        // ... more colors
+      },
+    },
+  },
+  plugins: [],
+}
+```
+
+### Add CSS Variables
+
+```css
+/* app/globals.css or src/index.css */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --primary: 221.2 83.2% 53.3%;
+    /* ... more variables */
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --primary: 217.2 91.2% 59.8%;
+    /* ... more variables */
+  }
+}
+```
+
+## TypeScript Types
+
+Components include inline TypeScript types. No separate package needed.
+
+If you need types elsewhere:
+
+```tsx
+// Copy types from the component file
+export interface ChangelogWeek {
+  startDate: string;
   endDate: string;
-  summary: string;          // Markdown-formatted summary
+  summary: string;
   stats: {
     commitsCount: number;
     contributorsCount: number;
@@ -210,10 +458,10 @@ interface ChangelogWeek {
     additions: number;
     deletions: number;
   };
-  commits: string[];        // Short commit hashes
+  commits: string[];
 }
 
-interface ChangelogData {
+export interface ChangelogData {
   metadata: {
     generatedAt: number;
     weeksCount: number;
@@ -225,309 +473,16 @@ interface ChangelogData {
 }
 ```
 
-**Changelog Component Props:**
-
-| Prop | Type | Default | Description |
-|------|------|---------|-------------|
-| `data` | `ChangelogData` | **required** | Changelog data from CLI |
-| `theme` | `"light" \| "dark"` | `"light"` | Visual theme |
-
-**ChangelogPage Component:**
-
-Standalone page with auto-loading and theme toggle. No props required.
-
-**Usage:**
-
-```tsx
-import { Changelog } from '@commitflow/react';
-
-function ReleaseNotes() {
-  const [changelogData, setChangelogData] = useState<ChangelogData | null>(null);
-
-  useEffect(() => {
-    fetch('/changelog.json')
-      .then(res => res.json())
-      .then(setChangelogData);
-  }, []);
-
-  if (!changelogData) return <div>Loading...</div>;
-
-  return <Changelog data={changelogData} theme="light" />;
-}
-```
-
-**Standalone Page:**
-
-```tsx
-import { ChangelogPage } from '@commitflow/react';
-
-function App() {
-  return <ChangelogPage />;
-}
-```
-
-The `ChangelogPage` component:
-- Auto-loads data from `/changelog.json` or `window.__COMMITFLOW_CHANGELOG__`
-- Auto-detects system theme preference
-- Includes theme toggle button
-- Shows loading state
-- Handles missing data gracefully
-
----
-
-## Styling
-
-### Theme Support
-
-All components support light and dark themes via Tailwind's dark mode:
-
-```tsx
-// Light theme
-<CommitFlow data={data} theme="light" />
-
-// Dark theme
-<CommitFlow data={data} theme="dark" />
-```
-
-**Global Theme Configuration:**
-
-```html
-<!-- tailwind.config.js -->
-module.exports = {
-  darkMode: 'class', // or 'media'
-  // ...
-};
-```
-
-```tsx
-// Toggle dark mode
-document.documentElement.classList.add('dark');
-```
-
-### Custom Styling
-
-Use the `className` prop to add custom styles:
-
-```tsx
-<Heatmap
-  data={data}
-  className="max-w-6xl mx-auto p-6 bg-white rounded-xl shadow-lg"
-/>
-```
-
-### Tailwind Utilities
-
-All components use `cn()` utility for class merging:
-
-```typescript
-import { cn } from '@commitflow/react/lib/utils';
-
-// Merge classes with conditional logic
-const className = cn(
-  "base-classes",
-  isActive && "active-classes",
-  customClassName
-);
-```
-
----
-
-## Data Loading
-
-### Static JSON Files
-
-```tsx
-function Dashboard() {
-  const [data, setData] = useState<ContributionData | null>(null);
-
-  useEffect(() => {
-    fetch('/stats.json')
-      .then(res => res.json())
-      .then(setData);
-  }, []);
-
-  if (!data) return <div>Loading...</div>;
-  return <CommitFlow data={data} />;
-}
-```
-
-### Auto-Injected Data (CLI UI Server)
-
-When using `commitflow ui`, data is auto-injected:
-
-```tsx
-function Dashboard() {
-  const [data, setData] = useState<ContributionData | null>(null);
-
-  useEffect(() => {
-    // Data injected by CLI
-    if ((window as any).__COMMITFLOW_STATS__) {
-      setData((window as any).__COMMITFLOW_STATS__);
-    }
-  }, []);
-
-  if (!data) return <div>Loading...</div>;
-  return <CommitFlow data={data} />;
-}
-```
-
-### TypeScript Type Guards
-
-```tsx
-import type { ContributionData } from '@commitflow/shared';
-
-function isContributionData(data: any): data is ContributionData {
-  return (
-    data &&
-    typeof data.repo === 'string' &&
-    typeof data.dateRange === 'object' &&
-    typeof data.contributions === 'object'
-  );
-}
-
-function safeLoader(json: any) {
-  if (!isContributionData(json)) {
-    throw new Error('Invalid ContributionData format');
-  }
-  return json;
-}
-```
-
----
-
-## Composition Patterns
-
-### Separate Views
-
-```tsx
-import { Heatmap, Timeline } from '@commitflow/react';
-
-function SplitView() {
-  return (
-    <div className="grid grid-cols-2 gap-8">
-      <div>
-        <h2>Activity</h2>
-        <Heatmap data={data} />
-      </div>
-      <div>
-        <h2>History</h2>
-        <Timeline data={data} />
-      </div>
-    </div>
-  );
-}
-```
-
-### Tabbed Interface
-
-```tsx
-function TabbedDashboard() {
-  const [tab, setTab] = useState<'heatmap' | 'timeline' | 'changelog'>('heatmap');
-
-  return (
-    <div>
-      <div className="flex gap-4 mb-4">
-        <button onClick={() => setTab('heatmap')}>Heatmap</button>
-        <button onClick={() => setTab('timeline')}>Timeline</button>
-        <button onClick={() => setTab('changelog')}>Changelog</button>
-      </div>
-
-      {tab === 'heatmap' && <Heatmap data={data} />}
-      {tab === 'timeline' && <Timeline data={data} />}
-      {tab === 'changelog' && <Changelog data={changelogData} />}
-    </div>
-  );
-}
-```
-
-### Custom Layout
-
-```tsx
-function CustomDashboard() {
-  return (
-    <div className="grid grid-cols-12 gap-6">
-      <div className="col-span-12">
-        <Heatmap data={data} showLegend={false} />
-      </div>
-      <div className="col-span-8">
-        <Timeline data={data} />
-      </div>
-      <div className="col-span-4">
-        <Changelog data={changelogData} />
-      </div>
-    </div>
-  );
-}
-```
-
----
-
-## Next.js Integration
-
-### App Router
-
-```tsx
-// app/page.tsx
-'use client';
-
-import { CommitFlow } from '@commitflow/react';
-import { ContributionData } from '@commitflow/shared';
-
-async function getData(): Promise<ContributionData> {
-  const res = await fetch('http://localhost:3000/stats.json', {
-    cache: 'no-store',
-  });
-  return res.json();
-}
-
-export default async function Page() {
-  const data = await getData();
-
-  return <CommitFlow data={data} theme="light" />;
-}
-```
-
-### Static Generation
-
-```tsx
-// app/page.tsx
-import { CommitFlow } from '@commitflow/react';
-import data from '../public/stats.json';
-
-export default function Page() {
-  return <CommitFlow data={data} />;
-}
-```
-
----
-
-## Vite Integration
-
-```tsx
-// src/App.tsx
-import { CommitFlow } from '@commitflow/react';
-import data from '/stats.json';
-
-function App() {
-  return <CommitFlow data={data} theme="dark" />;
-}
-```
-
----
-
 ## Performance Tips
 
 ### Memoization
 
 ```tsx
 import { useMemo } from 'react';
-import { Heatmap } from '@commitflow/react';
 
-function OptimizedHeatmap({ rawData }: { rawData: ContributionData }) {
-  // Memoize expensive transformations
+function OptimizedChangelog({ rawData }) {
   const data = useMemo(() => rawData, [rawData]);
-
-  return <Heatmap data={data} />;
+  return <Changelog data={data} />;
 }
 ```
 
@@ -536,42 +491,51 @@ function OptimizedHeatmap({ rawData }: { rawData: ContributionData }) {
 ```tsx
 import { lazy, Suspense } from 'react';
 
-const CommitFlow = lazy(() => import('@commitflow/react').then(m => ({ default: m.CommitFlow })));
+const Changelog = lazy(() => import('./components/ui/Changelog'));
 
 function App() {
   return (
     <Suspense fallback={<div>Loading...</div>}>
-      <CommitFlow data={data} />
+      <Changelog data={data} />
     </Suspense>
   );
 }
 ```
 
----
+## Troubleshooting
 
-## Accessibility
+### Missing Types Error
 
-All components include:
+If you see TypeScript errors about missing types:
 
-- Semantic HTML structure
-- ARIA labels where appropriate
-- Keyboard navigation support
-- Screen reader friendly
-- High contrast in both themes
+```bash
+# Make sure you copied all required files
+commitflow use @react/changelog
+commitflow use @react/timeline  # includes types.ts
+commitflow use @react/heatmap   # includes types.ts and lib/utils.ts
+```
 
----
+### Styles Not Working
 
-## Browser Support
+If components look unstyled:
 
-- Chrome/Edge: Latest 2 versions
-- Firefox: Latest 2 versions
-- Safari: Latest 2 versions
-- Mobile browsers (iOS Safari, Chrome Mobile)
+1. Ensure Tailwind CSS is properly configured
+2. Check that CSS variables are defined in your global CSS
+3. Verify content paths in `tailwind.config.js`
 
----
+### Module Not Found
+
+```
+Module not found: Can't resolve 'react-markdown'
+```
+
+Install missing dependencies:
+```bash
+npm install react-markdown lucide-react clsx tailwind-merge
+```
 
 ## See Also
 
 - [CLI Documentation](./cli.md) - Generate data for components
-- [Data Format Specifications](./data-formats.md) - Type definitions
+- [Data Format Specifications](./data-formats.md) - Data structure reference
 - [Pipeline Integration Guide](./pipelines.md) - Automate data generation

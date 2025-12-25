@@ -283,6 +283,61 @@ async function handleChangelog(options: Record<string, string>) {
   });
 }
 
+// Handle 'use' subcommand
+async function handleUse(args: string[]) {
+  const component = args[1];
+
+  // Handle --help flag
+  if (!component || component === "--help" || component === "-h") {
+    console.error(`Usage: commitflow use <component> [options]
+
+Arguments:
+  <component>           Component name (e.g., @react/changelog or changelog)
+
+Options:
+  --path <dir>          Output directory (default: ./src/components/ui)
+  --overwrite <mode>    Conflict resolution: ask (default) | force | skip
+
+Examples:
+  # Copy Changelog component to your project
+  commitflow use @react/changelog
+
+  # Copy component to custom directory
+  commitflow use @react/timeline --path ./components
+
+  # Force overwrite existing files
+  commitflow use @react/heatmap --overwrite force
+
+  # Skip existing files without asking
+  commitflow use @react/changelog --overwrite skip`);
+    process.exit(0);
+  }
+
+  const options: Record<string, string> = {};
+  for (let i = 2; i < args.length; i++) {
+    if (
+      args[i].startsWith("--") &&
+      args[i + 1] &&
+      !args[i + 1].startsWith("--")
+    ) {
+      const key = args[i].slice(2);
+      options[key] = args[++i];
+    }
+  }
+
+  const { useCommand } = await import("./use.js");
+  const copiedFiles = await useCommand({
+    component,
+    path: options.path || "./src/components/ui",
+    overwrite: (options.overwrite === "force" || options.overwrite === "skip"
+      ? options.overwrite
+      : "ask") as "ask" | "force" | "skip",
+  });
+
+  // Print copied file paths to stdout (one per line)
+  copiedFiles.forEach((file) => console.log(file));
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const options: Options = { format: "json" };
@@ -310,6 +365,12 @@ async function main() {
     return;
   }
 
+  // Handle 'use' subcommand
+  if (args[0] === "use") {
+    await handleUse(args);
+    return;
+  }
+
   for (let i = 0; i < args.length; i++) {
     switch (args[i]) {
       case "--cwd":
@@ -333,6 +394,7 @@ async function main() {
 Commands:
   ui               Launch web preview server
   changelog        Generate AI-powered product changelog
+  use              Copy component source files to your project
 
 Options:
   --cwd <path>      Repository path (default: current directory)
@@ -353,6 +415,11 @@ Changelog Options:
   --force               Skip confirmation for reset
   --cwd <path>          Working directory (default: current directory)
 
+Use Options:
+  <component>           Component name (e.g., @react/changelog or changelog)
+  --path <dir>          Output directory (default: ./src/components/ui)
+  --overwrite <mode>    Conflict resolution: ask (default) | force | skip
+
 Examples:
   # Generate contribution data with file statistics
   commitflow --since "90 days ago" > stats.json
@@ -362,6 +429,18 @@ Examples:
 
   # Generate customer-facing changelog
   commitflow changelog
+
+  # Copy Changelog component to your project
+  commitflow use @react/changelog
+
+  # Copy component to custom directory
+  commitflow use @react/timeline --path ./components
+
+  # Force overwrite existing files
+  commitflow use @react/heatmap --overwrite force
+
+  # Skip existing files without asking
+  commitflow use @react/changelog --overwrite skip
 
   # Generate changelog (incremental, skips already processed commits)
   commitflow changelog

@@ -1,0 +1,17 @@
+{
+  "changelog": {
+    "files": ["src/Changelog.tsx"],
+    "export": "Changelog",
+    "dependencies": ["react-markdown", "lucide-react"]
+  },
+  "timeline": {
+    "files": ["src/Timeline.tsx", "src/types.ts"],
+    "export": "Timeline",
+    "dependencies": []
+  },
+  "heatmap": {
+    "files": ["src/Heatmap.tsx", "src/types.ts", "src/lib/utils.ts"],
+    "export": "Heatmap",
+    "dependencies": []
+  }
+}

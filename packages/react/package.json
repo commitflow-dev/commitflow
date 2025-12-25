@@ -15,7 +15,9 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "components.json",
+    "src"
   ],
   "scripts": {
     "build": "tsc",

@@ -1,175 +1,123 @@
 # @commitflow/react
 
-Fully customizable Git contribution visualization components, shadcn/ui style.
+**This package is not meant to be installed directly.**
+
+Use the `commitflow use` command to copy component source code to your project.
+
+## Quick Start
+
+```bash
+# Install the CLI
+npm install -g @commitflow/cli
+
+# Copy components to your project
+commitflow use @react/changelog
+commitflow use @react/timeline
+commitflow use @react/heatmap
+
+# Install dependencies
+npm install react-markdown lucide-react clsx tailwind-merge
+```
 
 ## Philosophy
 
 **Copy-paste components, not dependencies.**
 
-These components are designed to be copied into your project, giving you:
-- Full ownership of the code
-- Complete customization freedom
-- No breaking changes from library updates
-- Tailwind CSS-driven styling
+These components are designed to be copied into your project using the `commitflow use` CLI command, giving you:
+- ✅ Full ownership of the code
+- ✅ Complete customization freedom
+- ✅ No breaking changes from library updates
+- ✅ Tailwind CSS-driven styling
 
-## Installation
+## Available Components
 
-```bash
-# Install peer dependencies
-pnpm add clsx tailwind-merge @commitflow/shared
+This package contains the following components that can be copied:
 
-# Copy the components you need
-cp -r node_modules/@commitflow/react/dist/src/components ./src/commitflow
+- **Changelog** - Product release notes with AI-generated summaries
+- **Timeline** - Vertical commit history display
+- **Heatmap** - GitHub-style contribution graph
+
+## For Users
+
+If you want to use these components in your project, see the main documentation:
+
+- [README.md](../../README.md) - Quick start guide
+- [docs/react.md](../../docs/react.md) - Complete component API
+
+## For Developers
+
+### Project Structure
+
+```
+packages/react/
+├── src/
+│   ├── Changelog.tsx      # Product release notes
+│   ├── Timeline.tsx       # Commit history timeline
+│   ├── Heatmap.tsx        # Contribution graph
+│   ├── types.ts           # Shared TypeScript types
+│   └── lib/
+│       └── utils.ts       # Utility functions (cn)
+├── components.json        # Component manifest (for `commitflow use`)
+└── package.json           # Package configuration
 ```
 
-## Components
+### Component Manifest
 
-### Heatmap
+The `components.json` file defines which files are included in each component:
 
-GitHub-style contribution graph.
-
-```tsx
-import { Heatmap } from '@/commitflow';
-
-<Heatmap
-  data={contributionData}
-  theme="light"
-  onDayClick={(date, contributions) => console.log(date, contributions)}
-  showLegend={true}
-  className="w-full"
-/>
-```
-
-**Props:**
-- `data: ContributionData` - Git contribution data
-- `theme?: "light" | "dark"` - Color theme (default: "light")
-- `onDayClick?: (date, contributions) => void` - Click handler
-- `showLegend?: boolean` - Show legend (default: true)
-- `className?: string` - Additional Tailwind classes
-
-### Timeline
-
-Detailed commit list for a selected date.
-
-```tsx
-import { Timeline } from '@/commitflow';
-
-<Timeline
-  data={contributionData}
-  selectedDate="2025-01-01"
-  onClose={() => setSelectedDate(undefined)}
-  theme="light"
-  className="max-w-2xl"
-/>
-```
-
-**Props:**
-- `data: ContributionData` - Git contribution data
-- `selectedDate?: string` - Date to show (YYYY-MM-DD)
-- `onClose?: () => void` - Close handler
-- `theme?: "light" | "dark"` - Color theme (default: "light")
-- `className?: string` - Additional Tailwind classes
-
-### CommitFlow
-
-Main component combining Heatmap + Timeline.
-
-```tsx
-import { CommitFlow } from '@/commitflow';
-
-<CommitFlow data={contributionData} theme="light" />
-```
-
-## Data Format
-
-```typescript
-interface ContributionData {
-  repo: string;
-  dateRange: { start: number; end: number };
-  contributions: Record<string, Record<string, {
-    count: number;
-    commits: Array<{
-      hash: string;
-      author: string;
-      email: string;
-      timestamp: number;
-      message: string;
-    }>;
-  }>>;
-  authors: string[];
-  metadata: {
-    totalCommits: number;
-    totalAuthors: number;
-    totalAdditions: number;
-    totalDeletions: number;
-    totalFiles: number;
-  };
+```json
+{
+  "changelog": {
+    "files": ["src/Changelog.tsx"],
+    "export": "Changelog",
+    "dependencies": ["react-markdown", "lucide-react"]
+  },
+  "timeline": {
+    "files": ["src/Timeline.tsx", "src/types.ts"],
+    "export": "Timeline",
+    "dependencies": []
+  },
+  "heatmap": {
+    "files": ["src/Heatmap.tsx", "src/types.ts", "src/lib/utils.ts"],
+    "export": "Heatmap",
+    "dependencies": []
+  }
 }
 ```
 
-## Generating Data
-
-Use the CLI tool:
+### Building
 
 ```bash
-# Generate contribution data
-commitflow --since "90 days ago" > stats.json
-
-# Read in your app
-import data from './stats.json';
-<CommitFlow data={data} />
+pnpm build
 ```
 
-## Customization
+This compiles TypeScript to `dist/` for development and testing.
 
-### Styling
+### Adding New Components
 
-All components use Tailwind CSS. Override any style:
+1. Create the component in `src/YourComponent.tsx`
+2. Add it to `components.json`:
 
-```tsx
-<Heatmap className="gap-2" /> // Change spacing
-```
-
-### Theming
-
-Create custom themes using Tailwind colors:
-
-```tsx
-// Edit the component directly
-const colors = theme === "custom"
-  ? ["bg-purple-50", "bg-purple-200", "bg-purple-400", "bg-purple-600", "bg-purple-800"]
-```
-
-### Composition
-
-Mix components any way you want:
-
-```tsx
-function MyDashboard() {
-  return (
-    <>
-      <Heatmap data={data} theme="dark" showLegend={false} />
-      {selectedDate && (
-        <Timeline
-          data={data}
-          selectedDate={selectedDate}
-          onClose={() => setSelectedDate(null)}
-          className="my-8"
-        />
-      )}
-    </>
-  );
+```json
+{
+  "yourcomponent": {
+    "files": ["src/YourComponent.tsx", "src/types.ts"],
+    "export": "YourComponent",
+    "dependencies": ["some-package"]
+  }
 }
 ```
 
-## Utils
+3. Update the CLI to reference it: `commitflow use @react/yourcomponent`
 
-```tsx
-import { cn } from '@/commitflow/utils';
+## How It Works
 
-// Merge Tailwind classes intelligently
-cn("px-4 py-2", isActive && "bg-blue-500", className)
-```
+When you run `commitflow use @react/changelog`:
+
+1. CLI resolves the `@commitflow/react` package path
+2. Reads `components.json` to find component files
+3. Copies source files to your project (removing header comments)
+4. You get full source code ownership
 
 ## License
 
