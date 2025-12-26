@@ -520,6 +520,43 @@ export async function generateChangelog(
 }
 
 /**
+ * Merge existing changelog with new changelog data
+ * Recalculates metadata based on all merged weeks
+ */
+export function mergeChangelogs(
+  existingChangelog: ChangelogData,
+  newChangelog: ChangelogData,
+): ChangelogData {
+  const mergedWeeks = [...existingChangelog.weeks, ...newChangelog.weeks];
+  
+  // Recalculate metadata based on all merged weeks
+  const totalCommits = mergedWeeks.reduce((sum, w) => sum + w.stats.commitsCount, 0);
+  
+  // Find overall date range from merged weeks
+  const allDates = mergedWeeks.flatMap(w => [
+    new Date(w.startDate).getTime() / 1000,
+    new Date(w.endDate).getTime() / 1000
+  ]);
+  const minDate = Math.min(...allDates);
+  const maxDate = Math.max(...allDates);
+  
+  return {
+    ...newChangelog,
+    weeks: mergedWeeks,
+    metadata: {
+      generatedAt: Math.floor(Date.now() / 1000),
+      weeksCount: mergedWeeks.length,
+      totalCommits,
+      dateRange: {
+        start: minDate,
+        end: maxDate,
+      },
+    },
+  };
+}
+
+
+/**
  * Load stats.json from file
  */
 export function loadStatsData(path: string): ContributionData {
@@ -690,10 +727,7 @@ export async function changelogCommand(options: ChangelogOptions = {}) {
   // Merge changelogs
   let finalChangelog = result.changelog;
   if (existingChangelog) {
-    finalChangelog = {
-      ...result.changelog,
-      weeks: [...existingChangelog.weeks, ...result.changelog.weeks],
-    };
+    finalChangelog = mergeChangelogs(existingChangelog, result.changelog);
   }
 
   // Write output

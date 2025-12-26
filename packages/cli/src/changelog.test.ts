@@ -10,7 +10,9 @@ import {
   DEFAULT_PROMPT,
   filterChangelogData,
   getLatestHash,
+  mergeChangelogs,
   type WeekData,
+  type ChangelogData,
 } from "./changelog";
 import type { ContributionData } from "@commitflow/shared";
 import type { ChangelogState } from "./changelogState.js";
@@ -639,6 +641,298 @@ describe("changelog", () => {
 
       const result = getLatestHash(mockData);
       expect(result).toBe("ghi789");
+    });
+  });
+
+  describe("mergeChangelogs", () => {
+    it("should merge weeks from both changelogs", () => {
+      const existingChangelog: ChangelogData = {
+        metadata: {
+          generatedAt: 1735000000,
+          weeksCount: 1,
+          totalCommits: 2,
+          dateRange: { start: 1734086400, end: 1734777600 },
+        },
+        weeks: [
+          {
+            startDate: "2025-12-13",
+            endDate: "2025-12-19",
+            summary: "First week",
+            stats: { commitsCount: 2, contributorsCount: 1, filesChangedCount: 1, additions: 50, deletions: 10 },
+            commits: ["abc123", "def456"],
+          },
+        ],
+        prompt: DEFAULT_PROMPT,
+      };
+
+      const newChangelog: ChangelogData = {
+        metadata: {
+          generatedAt: 1735555200,
+          weeksCount: 1,
+          totalCommits: 1,
+          dateRange: { start: 1735382400, end: 1735641600 },
+        },
+        weeks: [
+          {
+            startDate: "2025-12-27",
+            endDate: "2026-01-02",
+            summary: "Second week",
+            stats: { commitsCount: 1, contributorsCount: 1, filesChangedCount: 1, additions: 30, deletions: 5 },
+            commits: ["ghi789"],
+          },
+        ],
+        prompt: DEFAULT_PROMPT,
+      };
+
+      const result = mergeChangelogs(existingChangelog, newChangelog);
+
+      expect(result.weeks).toHaveLength(2);
+      expect(result.weeks[0].summary).toBe("First week");
+      expect(result.weeks[1].summary).toBe("Second week");
+    });
+
+    it("should recalculate weeksCount correctly", () => {
+      const existingChangelog: ChangelogData = {
+        metadata: {
+          generatedAt: 1735000000,
+          weeksCount: 2,
+          totalCommits: 5,
+          dateRange: { start: 1734086400, end: 1734777600 },
+        },
+        weeks: [
+          {
+            startDate: "2025-12-13",
+            endDate: "2025-12-19",
+            summary: "Week 1",
+            stats: { commitsCount: 3, contributorsCount: 1, filesChangedCount: 2, additions: 150, deletions: 50 },
+            commits: ["abc123", "def456", "ghi789"],
+          },
+          {
+            startDate: "2025-12-20",
+            endDate: "2025-12-26",
+            summary: "Week 2",
+            stats: { commitsCount: 2, contributorsCount: 1, filesChangedCount: 1, additions: 100, deletions: 20 },
+            commits: ["jkl012", "mno345"],
+          },
+        ],
+        prompt: DEFAULT_PROMPT,
+      };
+
+      const newChangelog: ChangelogData = {
+        metadata: {
+          generatedAt: 1735555200,
+          weeksCount: 1,
+          totalCommits: 3,
+          dateRange: { start: 1735382400, end: 1735641600 },
+        },
+        weeks: [
+          {
+            startDate: "2025-12-27",
+            endDate: "2026-01-02",
+            summary: "Week 3",
+            stats: { commitsCount: 3, contributorsCount: 2, filesChangedCount: 3, additions: 200, deletions: 30 },
+            commits: ["pqr678", "stu901", "vwx234"],
+          },
+        ],
+        prompt: DEFAULT_PROMPT,
+      };
+
+      const result = mergeChangelogs(existingChangelog, newChangelog);
+
+      // Should be 3 weeks total, not 1 (from new) or 2 (from existing)
+      expect(result.metadata.weeksCount).toBe(3);
+    });
+
+    it("should recalculate totalCommits correctly", () => {
+      const existingChangelog: ChangelogData = {
+        metadata: {
+          generatedAt: 1735000000,
+          weeksCount: 2,
+          totalCommits: 5,
+          dateRange: { start: 1734086400, end: 1734777600 },
+        },
+        weeks: [
+          {
+            startDate: "2025-12-13",
+            endDate: "2025-12-19",
+            summary: "Week 1",
+            stats: { commitsCount: 3, contributorsCount: 1, filesChangedCount: 2, additions: 150, deletions: 50 },
+            commits: ["abc123", "def456", "ghi789"],
+          },
+          {
+            startDate: "2025-12-20",
+            endDate: "2025-12-26",
+            summary: "Week 2",
+            stats: { commitsCount: 2, contributorsCount: 1, filesChangedCount: 1, additions: 100, deletions: 20 },
+            commits: ["jkl012", "mno345"],
+          },
+        ],
+        prompt: DEFAULT_PROMPT,
+      };
+
+      const newChangelog: ChangelogData = {
+        metadata: {
+          generatedAt: 1735555200,
+          weeksCount: 1,
+          totalCommits: 3,
+          dateRange: { start: 1735382400, end: 1735641600 },
+        },
+        weeks: [
+          {
+            startDate: "2025-12-27",
+            endDate: "2026-01-02",
+            summary: "Week 3",
+            stats: { commitsCount: 3, contributorsCount: 2, filesChangedCount: 3, additions: 200, deletions: 30 },
+            commits: ["pqr678", "stu901", "vwx234"],
+          },
+        ],
+        prompt: DEFAULT_PROMPT,
+      };
+
+      const result = mergeChangelogs(existingChangelog, newChangelog);
+
+      // Should be 8 total commits (3 + 2 + 3), not 3 or 5
+      expect(result.metadata.totalCommits).toBe(8);
+    });
+
+    it("should recalculate dateRange correctly", () => {
+      const existingChangelog: ChangelogData = {
+        metadata: {
+          generatedAt: 1735000000,
+          weeksCount: 1,
+          totalCommits: 2,
+          dateRange: { start: 1734086400, end: 1734777600 },
+        },
+        weeks: [
+          {
+            startDate: "2025-12-13",
+            endDate: "2025-12-19",
+            summary: "First week",
+            stats: { commitsCount: 2, contributorsCount: 1, filesChangedCount: 1, additions: 50, deletions: 10 },
+            commits: ["abc123", "def456"],
+          },
+        ],
+        prompt: DEFAULT_PROMPT,
+      };
+
+      const newChangelog: ChangelogData = {
+        metadata: {
+          generatedAt: 1735555200,
+          weeksCount: 1,
+          totalCommits: 1,
+          dateRange: { start: 1735382400, end: 1735641600 },
+        },
+        weeks: [
+          {
+            startDate: "2025-12-27",
+            endDate: "2026-01-02",
+            summary: "Second week",
+            stats: { commitsCount: 1, contributorsCount: 1, filesChangedCount: 1, additions: 30, deletions: 5 },
+            commits: ["ghi789"],
+          },
+        ],
+        prompt: DEFAULT_PROMPT,
+      };
+
+      const result = mergeChangelogs(existingChangelog, newChangelog);
+
+      // Should span from earliest to latest date
+      expect(result.metadata.dateRange.start).toBe(Math.floor(new Date("2025-12-13").getTime() / 1000));
+      expect(result.metadata.dateRange.end).toBe(Math.floor(new Date("2026-01-02").getTime() / 1000));
+    });
+
+    it("should update generatedAt timestamp", () => {
+      const existingChangelog: ChangelogData = {
+        metadata: {
+          generatedAt: 1735000000,
+          weeksCount: 1,
+          totalCommits: 1,
+          dateRange: { start: 1734086400, end: 1734777600 },
+        },
+        weeks: [
+          {
+            startDate: "2025-12-13",
+            endDate: "2025-12-19",
+            summary: "Old week",
+            stats: { commitsCount: 1, contributorsCount: 1, filesChangedCount: 1, additions: 50, deletions: 10 },
+            commits: ["abc123"],
+          },
+        ],
+        prompt: DEFAULT_PROMPT,
+      };
+
+      const newChangelog: ChangelogData = {
+        metadata: {
+          generatedAt: 1735555200,
+          weeksCount: 1,
+          totalCommits: 1,
+          dateRange: { start: 1735382400, end: 1735641600 },
+        },
+        weeks: [
+          {
+            startDate: "2025-12-27",
+            endDate: "2026-01-02",
+            summary: "New week",
+            stats: { commitsCount: 1, contributorsCount: 1, filesChangedCount: 1, additions: 30, deletions: 5 },
+            commits: ["def456"],
+          },
+        ],
+        prompt: DEFAULT_PROMPT,
+      };
+
+      const beforeMerge = Math.floor(Date.now() / 1000);
+      const result = mergeChangelogs(existingChangelog, newChangelog);
+      const afterMerge = Math.floor(Date.now() / 1000);
+
+      // generatedAt should be current timestamp
+      expect(result.metadata.generatedAt).toBeGreaterThanOrEqual(beforeMerge);
+      expect(result.metadata.generatedAt).toBeLessThanOrEqual(afterMerge);
+    });
+
+    it("should preserve prompt from new changelog", () => {
+      const customPrompt = "Custom prompt for testing";
+      
+      const existingChangelog: ChangelogData = {
+        metadata: {
+          generatedAt: 1735000000,
+          weeksCount: 1,
+          totalCommits: 1,
+          dateRange: { start: 1734086400, end: 1734777600 },
+        },
+        weeks: [
+          {
+            startDate: "2025-12-13",
+            endDate: "2025-12-19",
+            summary: "Old week",
+            stats: { commitsCount: 1, contributorsCount: 1, filesChangedCount: 1, additions: 50, deletions: 10 },
+            commits: ["abc123"],
+          },
+        ],
+        prompt: DEFAULT_PROMPT,
+      };
+
+      const newChangelog: ChangelogData = {
+        metadata: {
+          generatedAt: 1735555200,
+          weeksCount: 1,
+          totalCommits: 1,
+          dateRange: { start: 1735382400, end: 1735641600 },
+        },
+        weeks: [
+          {
+            startDate: "2025-12-27",
+            endDate: "2026-01-02",
+            summary: "New week",
+            stats: { commitsCount: 1, contributorsCount: 1, filesChangedCount: 1, additions: 30, deletions: 5 },
+            commits: ["def456"],
+          },
+        ],
+        prompt: customPrompt,
+      };
+
+      const result = mergeChangelogs(existingChangelog, newChangelog);
+
+      expect(result.prompt).toBe(customPrompt);
     });
   });
 });
