@@ -57,44 +57,97 @@ function App() {
 
 ### Changelog
 
-Product release notes component with AI-generated summaries.
+Product release notes component featuring minimal design with abundant whitespace. Composed of modular subcomponents for maximum flexibility.
 
 **Files copied:**
-- `Changelog.tsx` (~300 lines)
+- `Changelog.tsx` (~200 lines)
+
+**Core Components:**
+
+The `Changelog.tsx` file exports these atomic components:
+
+| Component | Purpose |
+|-----------|---------|
+| `WeekCard` | Main card component combining all subcomponents |
+| `WeekCardHeader` | Date range and commit count display |
+| `WeekCardSummary` | Markdown-formatted AI summary |
+| `WeekCardStats` | Statistics pills (commits, contributors, files, additions, deletions) |
+| `WeekCardFooter` | Generated date with CommitFlow verification link |
 
 **Usage:**
+
 ```tsx
-import { Changelog } from './components/ui/Changelog';
-import type { ChangelogData } from './types';
+import { WeekCard } from './components/ui/Changelog';
+import type { WeekStats } from './components/ui/Changelog';
 
 function ReleaseNotes() {
-  const [data, setData] = useState<ChangelogData | null>(null);
+  const weekData = {
+    dateRange: "Dec 23 - 29, 2024",
+    summary: "**Improved app performance**.\n\nOptimized database queries reducing load times by 50%.",
+    stats: {
+      commitsCount: 15,
+      contributorsCount: 3,
+      filesChangedCount: 8,
+      additions: 456,
+      deletions: 123
+    } as WeekStats,
+    generatedDate: "Dec 29, 2024"
+  };
 
-  useEffect(() => {
-    fetch('/changelog.json')
-      .then(res => res.json())
-      .then(setData);
-  }, []);
-
-  if (!data) return <div>Loading...</div>;
-
-  return <Changelog data={data} theme="light" />;
+  return <WeekCard {...weekData} />;
 }
 ```
 
 **Props:**
 
+All components use flat props for maximum composability.
+
+`WeekCard` (composite component):
+
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `data` | `ChangelogData` | **required** | Changelog data from CLI |
-| `theme` | `"light" \| "dark"` | `"light"` | Visual theme |
+| `dateRange` | `string` | **required** | Formatted date range (e.g., "Dec 23 - 29, 2024") |
+| `summary` | `string` | **required** | Markdown-formatted summary text |
+| `stats` | `WeekStats` | **required** | Statistics object (see below) |
+| `generatedDate` | `string` | **required** | Generation date (e.g., "Dec 29, 2024") |
+
+`WeekStats` interface:
+
+```typescript
+interface WeekStats {
+  commitsCount: number;        // Total commits in this week
+  contributorsCount: number;   // Number of unique contributors
+  filesChangedCount: number;   // Number of files changed
+  additions: number;           // Lines added
+  deletions: number;           // Lines deleted
+}
+```
+
+**Individual Subcomponents:**
+
+```tsx
+// Use header alone
+<WeekCardHeader dateRange="Dec 23-29, 2024" commitsCount={15} />
+
+// Use stats alone
+<WeekCardStats stats={{ commitsCount: 15, contributorsCount: 3, ... }} />
+
+// Combine custom layout
+<div>
+  <WeekCardHeader {...headerProps} />
+  <WeekCardSummary summary="Custom summary..." />
+  <WeekCardFooter generatedDate="Dec 29, 2024" />
+</div>
+```
 
 **Features:**
-- Steve Jobs design philosophy (minimalist, abundant whitespace)
-- Markdown-formatted summaries
-- Weekly aggregation with stats
-- Responsive design
-- Dark mode support
+- Extreme minimalism with abundant whitespace
+- Composable atomic components
+- Markdown support via `react-markdown`
+- Responsive stat pills with icons (lucide-react)
+- Gradient hover indicator
+- CSS variable-based theming (light/dark mode)
+- Type-safe with inline TypeScript definitions
 
 ---
 

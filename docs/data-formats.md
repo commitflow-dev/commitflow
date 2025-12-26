@@ -177,6 +177,20 @@ interface WeekData {
 }
 ```
 
+### WeekStats
+
+Statistics object used in changelog components. This interface is defined in `Changelog.tsx` and used by both React components and data structures.
+
+```typescript
+interface WeekStats {
+  commitsCount: number;        // Total commits in this week
+  contributorsCount: number;   // Number of unique contributors
+  filesChangedCount: number;   // Number of files changed
+  additions: number;           // Lines added
+  deletions: number;           // Lines deleted
+}
+```
+
 ### ChangelogWeek
 
 Single week entry in final changelog output.
@@ -186,13 +200,7 @@ interface ChangelogWeek {
   startDate: string;         // ISO date string (YYYY-MM-DD)
   endDate: string;           // ISO date string
   summary: string;           // AI-generated Markdown summary
-  stats: {
-    commitsCount: number;
-    contributorsCount: number;
-    filesChangedCount: number;
-    additions: number;
-    deletions: number;
-  };
+  stats: WeekStats;          // Statistics object (see above)
   commits: string[];         // Short commit hashes (8 chars)
 }
 ```

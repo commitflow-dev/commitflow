@@ -83,11 +83,24 @@ commitflow use @react/heatmap
 
 **Use in your React app**:
 ```tsx
-import { Changelog } from './components/ui/Changelog';
-import data from './changelog.json';
+import { WeekCard } from './components/ui/Changelog';
+import type { WeekStats } from './components/ui/Changelog';
 
 function Updates() {
-  return <Changelog data={data} theme="dark" />;
+  const weekData = {
+    dateRange: "Dec 23 - 29, 2024",
+    summary: "**Improved app performance**.\n\nOptimized database queries reducing load times by 50%.",
+    stats: {
+      commitsCount: 15,
+      contributorsCount: 3,
+      filesChangedCount: 8,
+      additions: 456,
+      deletions: 123
+    } as WeekStats,
+    generatedDate: "Dec 29, 2024"
+  };
+
+  return <WeekCard {...weekData} />;
 }
 ```
 
@@ -111,7 +124,7 @@ commitflow use @react/changelog --overwrite skip
 ```
 
 **Available Components**:
-- `Changelog` - Product release notes (Steve Jobs design)
+- `Changelog` - Product release notes with modular subcomponents (`WeekCard`, `WeekCardHeader`, `WeekCardSummary`, `WeekCardStats`, `WeekCardFooter`)
 - `Timeline` - Vertical commit history
 - `Heatmap` - GitHub-style contribution graph
 
@@ -168,11 +181,23 @@ commitflow changelog --reset abc123
 ### React Component Props
 
 ```tsx
-// Changelog with theme
-<Changelog 
-  data={changelogData}
-  theme="dark"
+// WeekCard (Changelog component)
+<WeekCard 
+  dateRange="Dec 23 - 29, 2024"
+  summary="**New feature release**\n\nAdded dark mode support."
+  stats={{
+    commitsCount: 15,
+    contributorsCount: 3,
+    filesChangedCount: 8,
+    additions: 456,
+    deletions: 123
+  }}
+  generatedDate="Dec 29, 2024"
 />
+
+// Use individual subcomponents for custom layouts
+<WeekCardHeader dateRange="Dec 23-29" commitsCount={15} />
+<WeekCardStats stats={{...}} />
 
 // Heatmap with interactivity
 <Heatmap 
