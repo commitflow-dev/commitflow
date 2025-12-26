@@ -1,80 +1,31 @@
 /**
- * Changelog - Product release notes component
+ * Changelog - WeekCard components for displaying release notes
  *
- * Steve Jobs design philosophy:
+ * Design philosophy:
  * - Extreme simplicity
- * - Abundant whitespace (60%+)
+ * - Abundant whitespace
  * - Focus on content, not decoration
  */
 
-import { useMemo, useState, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
-import {
-  Sparkles,
-  Users,
-  FileText,
-  Plus,
-  Minus,
-  AlertTriangle,
-  Sun,
-  Moon,
-} from "lucide-react";
+import { Sparkles, Users, FileText, Plus, Minus, Github } from "lucide-react";
 
-export interface ChangelogWeek {
-  startDate: string;
-  endDate: string;
-  summary: string;
-  stats: {
-    commitsCount: number;
-    contributorsCount: number;
-    filesChangedCount: number;
-    additions: number;
-    deletions: number;
-  };
-  commits: string[];
+// ============================================================================
+// Types - All dates are pre-formatted strings (no implicit conversions)
+// ============================================================================
+
+export interface WeekStats {
+  commitsCount: number;
+  contributorsCount: number;
+  filesChangedCount: number;
+  additions: number;
+  deletions: number;
 }
 
-export interface ChangelogData {
-  metadata: {
-    generatedAt: number;
-    weeksCount: number;
-    totalCommits: number;
-    dateRange: {
-      start: number;
-      end: number;
-    };
-  };
-  weeks: ChangelogWeek[];
-  prompt: string;
-}
+// ============================================================================
+// Pure utility functions
+// ============================================================================
 
-export interface ChangelogProps {
-  data: ChangelogData;
-  theme?: "light" | "dark";
-}
-
-/**
- * Format date for display
- */
-function formatDateRange(startDate: string, endDate: string): string {
-  const start = new Date(startDate);
-  const end = new Date(endDate);
-
-  const month = start.toLocaleString("default", { month: "short" });
-  const year = start.getFullYear();
-
-  // If same month, show "Jan 2025"
-  if (start.getMonth() === end.getMonth()) {
-    return `${month} ${year}`;
-  }
-
-  // Cross month, show "Jan - Feb 2025"
-  return `${month} - ${end.toLocaleString("default", { month: "short" })} ${year}`;
-}
-
-/**
- * Format number with K suffix
- */
 function formatNumber(num: number): string {
   if (num >= 1000) {
     return (num / 1000).toFixed(1).replace(/\.0$/, "") + "K";
@@ -82,9 +33,10 @@ function formatNumber(num: number): string {
   return num.toString();
 }
 
-/**
- * Stat pill component
- */
+// ============================================================================
+// Atomic components - Single responsibility, flat props
+// ============================================================================
+
 function StatPill({
   icon: Icon,
   label,
@@ -103,218 +55,90 @@ function StatPill({
   );
 }
 
-/**
- * Week card component
- */
-function WeekCard({
-  week,
-  index,
+export function WeekCardHeader({
+  dateRange,
+  commitsCount,
+}: {
+  dateRange: string;
+  commitsCount: number;
+}) {
+  return (
+    <div className="flex items-center justify-between mb-6">
+      <div className="text-xs font-semibold tracking-wider uppercase text-muted-foreground opacity-70">
+        {dateRange}
+      </div>
+      <div className="text-xs text-muted-foreground opacity-50">
+        {commitsCount} commits
+      </div>
+    </div>
+  );
+}
+
+export function WeekCardSummary({ summary }: { summary: string }) {
+  return (
+    <div className="text-xl sm:text-2xl font-semibold leading-relaxed mb-8 prose max-w-none">
+      <ReactMarkdown>{summary}</ReactMarkdown>
+    </div>
+  );
+}
+
+export function WeekCardStats({ stats }: { stats: WeekStats }) {
+  return (
+    <div className="flex flex-wrap gap-3">
+      <StatPill icon={Sparkles} label="updates" value={stats.commitsCount} />
+      <StatPill
+        icon={Users}
+        label="contributors"
+        value={stats.contributorsCount}
+      />
+      <StatPill icon={FileText} label="files" value={stats.filesChangedCount} />
+      <StatPill icon={Plus} label="added" value={stats.additions} />
+      <StatPill icon={Minus} label="removed" value={stats.deletions} />
+    </div>
+  );
+}
+
+export function WeekCardFooter({ generatedDate }: { generatedDate: string }) {
+  return (
+    <div className="mt-6 pt-4 border-t border-border">
+      <div className="flex items-center justify-between text-xs text-muted-foreground opacity-50">
+        <a
+          href="https://github.com/commitflow/commitflow"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-1.5 hover:text-foreground hover:opacity-100 transition-all"
+        >
+          <Github className="w-3.5 h-3.5" />
+          <span>Verified by CommitFlow</span>
+        </a>
+        <span>{generatedDate}</span>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// Composite WeekCard component
+// ============================================================================
+
+export function WeekCard({
+  dateRange,
+  summary,
+  stats,
   generatedDate,
 }: {
-  week: ChangelogWeek;
-  index: number;
+  dateRange: string;
+  summary: string;
+  stats: WeekStats;
   generatedDate: string;
 }) {
-  const isEven = index % 2 === 0;
-
   return (
-    <div className="group relative p-8 sm:p-10 rounded-2xl border bg-card text-card-foreground backdrop-blur-xl">
-      {/* Date badge */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="text-xs font-semibold tracking-wider uppercase text-muted-foreground opacity-70">
-          {formatDateRange(week.startDate, week.endDate)}
-        </div>
-        <div className="text-xs text-muted-foreground opacity-50">
-          {`${week.stats.commitsCount} commits`}
-        </div>
-      </div>
-
-      {/* Summary - The hero */}
-      <div className="text-xl sm:text-2xl font-semibold leading-relaxed mb-8 prose max-w-none">
-        <ReactMarkdown>{week.summary}</ReactMarkdown>
-      </div>
-
-      {/* Stats pills - minimal, organized */}
-      <div className="flex flex-wrap gap-3">
-        <StatPill
-          icon={Sparkles}
-          label="updates"
-          value={week.stats.commitsCount}
-        />
-        <StatPill
-          icon={Users}
-          label="contributors"
-          value={week.stats.contributorsCount}
-        />
-        <StatPill
-          icon={FileText}
-          label="files"
-          value={week.stats.filesChangedCount}
-        />
-        <StatPill icon={Plus} label="added" value={week.stats.additions} />
-        <StatPill icon={Minus} label="removed" value={week.stats.deletions} />
-      </div>
-
-      {/* Generated by - subtle, inside card */}
-      <div className="mt-6 pt-4 border-t border-border">
-        <div className="text-xs text-muted-foreground opacity-50">
-          Generated by CommitFlow • {generatedDate}
-        </div>
-      </div>
-
-      {/* Subtle hover indicator */}
+    <div className="group relative p-8 sm:p-10 rounded-2xl border-card bg-card text-card-foreground backdrop-blur-xl">
+      <WeekCardHeader dateRange={dateRange} commitsCount={stats.commitsCount} />
+      <WeekCardSummary summary={summary} />
+      <WeekCardStats stats={stats} />
+      <WeekCardFooter generatedDate={generatedDate} />
       <div className="absolute top-4 right-4 w-2 h-2 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 opacity-0 group-hover:opacity-100" />
     </div>
-  );
-}
-
-/**
- * Changelog component
- */
-export function Changelog({ data, theme = "light" }: ChangelogProps) {
-  // Sort weeks by date (newest first)
-  const sortedWeeks = useMemo(() => {
-    return [...data.weeks].sort((a, b) =>
-      b.startDate.localeCompare(a.startDate),
-    );
-  }, [data.weeks]);
-
-  const generatedDate = new Date(
-    data.metadata.generatedAt * 1000,
-  ).toLocaleDateString();
-
-  return (
-    <div className="min-h-screen bg-background">
-      {/* Hero Section - Essence Only */}
-      <div className="max-w-4xl mx-auto px-6 pt-24 pb-20">
-        <div className="text-center">
-          {/* Title - Clean, Bold */}
-          <h1 className="text-5xl sm:text-7xl font-semibold tracking-tight mb-6 bg-gradient-to-r from-foreground via-foreground to-foreground bg-clip-text text-transparent">
-            What&apos;s New
-          </h1>
-
-          {/* Subtitle - Contextual */}
-          <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            {data.metadata.weeksCount} weeks of improvements •{" "}
-            {formatNumber(data.metadata.totalCommits)} updates total
-          </p>
-        </div>
-      </div>
-
-      {/* Timeline - The Content */}
-      <div className="max-w-4xl mx-auto px-6 pb-32">
-        <div className="space-y-6">
-          {sortedWeeks.map((week, index) => (
-            <WeekCard
-              key={week.startDate}
-              week={week}
-              index={index}
-              generatedDate={generatedDate}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Standalone changelog page component
- */
-export function ChangelogPage() {
-  const [data, setData] = useState<ChangelogData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [darkMode, setDarkMode] = useState(false);
-
-  useEffect(() => {
-    // Auto-detect system preference
-    const prefersDark = window.matchMedia(
-      "(prefers-color-scheme: dark)",
-    ).matches;
-    setDarkMode(prefersDark);
-
-    // Load changelog data
-    let INITIAL_DATA: ChangelogData | null = null;
-
-    try {
-      if (
-        typeof window !== "undefined" &&
-        (window as any).__COMMITFLOW_CHANGELOG__
-      ) {
-        INITIAL_DATA = (window as any).__COMMITFLOW_CHANGELOG__;
-      }
-    } catch (e) {
-      console.warn("Failed to parse changelog data", e);
-    }
-
-    if (INITIAL_DATA) {
-      setData(INITIAL_DATA);
-      setLoading(false);
-    } else {
-      fetch("/changelog.json")
-        .then((res) => {
-          if (!res.ok) throw new Error("Failed to load changelog.json");
-          return res.json();
-        })
-        .then((jsonData) => {
-          setData(jsonData);
-          setLoading(false);
-        })
-        .catch((err) => {
-          console.error(err);
-          setLoading(false);
-        });
-    }
-  }, []);
-
-  useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-  }, [darkMode]);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
-
-  if (!data) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-        <div className="text-center max-w-md">
-          <div className="flex justify-center mb-4">
-            <AlertTriangle className="w-12 h-12 text-yellow-500" />
-          </div>
-          <h2 className="text-xl font-semibold text-foreground mb-2">
-            Changelog data not found
-          </h2>
-          <p className="text-muted-foreground">
-            Generate it first:{" "}
-            <code className="px-2 py-1 bg-secondary rounded">
-              commitflow changelog
-            </code>
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <Changelog data={data} theme={darkMode ? "dark" : "light"} />
-      {/* Theme toggle */}
-      <button
-        onClick={() => setDarkMode(!darkMode)}
-        className="fixed top-6 right-6 p-3 rounded-full bg-card backdrop-blur-xl border border-border shadow-lg z-50"
-        aria-label="Toggle theme"
-      >
-        {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-      </button>
-    </>
   );
 }

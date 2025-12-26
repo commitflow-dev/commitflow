@@ -1,14 +1,18 @@
 import { useState, useEffect } from "react";
-import { CommitFlow, Changelog } from "@commitflow/react";
+import { CommitFlow } from "@commitflow/react";
 import { Sun, Moon } from "lucide-react";
 import type { ContributionData } from "@commitflow/shared";
-import type { ChangelogData } from "@commitflow/react";
+import {
+  ChangelogView,
+  normalizeChangelogData,
+  type RawChangelogData,
+} from "./ChangelogView";
 
 // Extend window type for injected data
 declare global {
   interface Window {
     __COMMITFLOW_DATA__?: ContributionData;
-    __COMMITFLOW_CHANGELOG__?: ChangelogData;
+    __COMMITFLOW_CHANGELOG__?: RawChangelogData;
   }
 }
 
@@ -29,11 +33,11 @@ try {
   console.warn("Failed to parse stats data", e);
 }
 
-// Read changelog data from injected window variable
-let INITIAL_CHANGELOG: ChangelogData | null = null;
+// Read changelog data from injected window variable and normalize it
+let INITIAL_CHANGELOG: ReturnType<typeof normalizeChangelogData> | null = null;
 try {
   if (typeof window !== "undefined" && window.__COMMITFLOW_CHANGELOG__) {
-    INITIAL_CHANGELOG = window.__COMMITFLOW_CHANGELOG__;
+    INITIAL_CHANGELOG = normalizeChangelogData(window.__COMMITFLOW_CHANGELOG__);
   }
 } catch (e) {
   console.warn("Failed to parse changelog data", e);
@@ -43,7 +47,7 @@ type ViewMode = "stats" | "changelog";
 
 function App() {
   const [data, setData] = useState<ContributionData | null>(INITIAL_DATA);
-  const [changelogData, setChangelogData] = useState<ChangelogData | null>(
+  const [changelogData, setChangelogData] = useState<typeof INITIAL_CHANGELOG>(
     INITIAL_CHANGELOG,
   );
   const [loading, setLoading] = useState(!INITIAL_DATA);
@@ -105,7 +109,7 @@ function App() {
   if (changelogData && !data) {
     return (
       <>
-        <Changelog data={changelogData} theme={currentTheme} />
+        <ChangelogView data={changelogData} />
         <button
           onClick={() => setDarkMode(!darkMode)}
           className="fixed top-6 right-6 p-3 rounded-full bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl border border-gray-200 dark:border-gray-800 hover:scale-110 transition-all duration-300 shadow-lg z-50"
@@ -220,7 +224,7 @@ function App() {
         {viewMode === "changelog" && changelogData ? (
           <div className="max-w-4xl mx-auto">
             <div className="animate-fade-in">
-              <Changelog data={changelogData} theme={currentTheme} />
+              <ChangelogView data={changelogData} />
             </div>
           </div>
         ) : null}
